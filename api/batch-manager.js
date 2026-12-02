@@ -817,57 +817,151 @@ async function handleExportCodes(req, res) {
 // ACTION: STATS â€” Ø¥Ø­ØµØ§Ø¡Ø§Øª Ø§Ù„ÙˆÙ„Ø§ÙŠØ§Øª
 //   Ø§Ù„Ø£Ø¯Ù…Ù†: ÙƒÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Â· Ø§Ù„Ø¹Ù„Ø§Ù…Ø©: Ø¨ÙŠØ§Ù†Ø§ØªÙ‡Ø§ ÙÙ‚Ø· (ØªÙØ±Ø¶Ù‡Ø§ Ø§Ù„Ø¯Ø§Ù„Ø©)
 // ============================================================
+
+
+// ============================================================
+// ACTION: STATS — إحصائيات الولايات (قراءة مباشرة من qr_verifications)
+// ============================================================
+
+// ── خريطة اسم الولاية → الرمز (مطابقة لـ verify.js) ──
+const WILAYA_NAME_TO_CODE = {
+  "أدرار": "01",
+  "الشلف": "02",
+  "الأغواط": "03",
+  "أم البواقي": "04",
+  "باتنة": "05",
+  "بجاية": "06",
+  "بسكرة": "07",
+  "بشار": "08",
+  "البليدة": "09",
+  "البويرة": "10",
+  "تمنراست": "11",
+  "تبسة": "12",
+  "تلمسان": "13",
+  "تيارت": "14",
+  "تيزي وزو": "15",
+  "الجزائر": "16",
+  "الجلفة": "17",
+  "جيجل": "18",
+  "سطيف": "19",
+  "سعيدة": "20",
+  "سكيكدة": "21",
+  "سيدي بلعباس": "22",
+  "عنابة": "23",
+  "قالمة": "24",
+  "قسنطينة": "25",
+  "المدية": "26",
+  "مستغانم": "27",
+  "المسيلة": "28",
+  "معسكر": "29",
+  "ورقلة": "30",
+  "وهران": "31",
+  "البيض": "32",
+  "إليزي": "33",
+  "برج بوعريريج": "34",
+  "بومرداس": "35",
+  "الطارف": "36",
+  "تندوف": "37",
+  "تيسمسيلت": "38",
+  "الوادي": "39",
+  "خنشلة": "40",
+  "سوق أهراس": "41",
+  "تيبازة": "42",
+  "ميلة": "43",
+  "عين الدفلى": "44",
+  "النعامة": "45",
+  "عين تموشنت": "46",
+  "غرداية": "47",
+  "غليزان": "48",
+  "تيميمون": "49",
+  "برج باجي مختار": "50",
+  "أولاد جلال": "51",
+  "بني عباس": "52",
+  "عين صالح": "53",
+  "عين قزام": "54",
+  "تقرت": "55",
+  "جانت": "56",
+  "المغير": "57",
+  "المنيعة": "58"
+};
+
+function normW(s) {
+  return String(s || "").replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+}
+const WILAYA_NORM_TO_CODE = {};
+for (const k in WILAYA_NAME_TO_CODE) WILAYA_NORM_TO_CODE[normW(k)] = WILAYA_NAME_TO_CODE[k];
+
+function resolveWilayaCode(city) {
+  const c = String(city || "").trim();
+  const m = c.match(/^(\d{2})\s*[-–]\s*/);
+  if (m) return m[1];
+  return WILAYA_NORM_TO_CODE[normW(c)] || null;
+}
+
 async function handleWilayaStats(req, res) {
   try {
     const SUPABASE_URL = process.env.SUPABASE_URL;
     const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
-
     if (!SUPABASE_URL || !SERVICE_KEY) {
       return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
     }
 
     const body = req.body || {};
-    const token = String(req.headers.authorization || body.access_token || '')
-      .replace(/^Bearer\s+/i, '').trim();
+    const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'غير مصادق عليه' });
 
-    if (!token) {
-      return res.status(401).json({ status: 'ERROR', message: 'غير مصادق عليه' });
-    }
+    // اسم العلامة من حساب المستخدم
+    let brandName = '';
+    try {
+      const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
+      if (u.ok) { const ud = await u.json(); brandName = String((ud.user_metadata && ud.user_metadata.brand_name) || '').trim(); }
+    } catch (e) {}
+    if (!brandName) return res.status(200).json({ status: 'OK', from: null, to: null, rows: [] });
 
     const now = Date.now();
     const from = body.from || new Date(now - 30 * 86400000).toISOString();
     const to = body.to || new Date(now + 86400000).toISOString();
 
-    // ØªÙˆÙƒÙ† Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… ÙŠÙÙ…Ø±ÙŽÙ‘Ø± ÙƒÙ…Ø§ Ù‡Ùˆ Ø­ØªÙ‰ ØªØ¹Ù…Ù„ auth.uid() Ø¯Ø§Ø®Ù„ Ø§Ù„Ø¯Ø§Ù„Ø©
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/wilaya_stats`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': ANON,
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({ p_from: from, p_to: to })
+    const h = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+    const enc = encodeURIComponent;
+    const brandF = `ilike.${enc('%' + brandName + '%')}`;
+
+    const [vr, rr] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result&brand=${brandF}&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=50000`, { headers: h }),
+      fetch(`${SUPABASE_URL}/rest/v1/fake_reports?select=wilaya&product_brand=${brandF}&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=20000`, { headers: h })
+    ]);
+
+    const vrows = vr.ok ? await vr.json() : [];
+    const rrows = rr.ok ? await rr.json() : [];
+
+    const agg = {};
+    const ensure = (code) => {
+      if (!code) return null;
+      if (!agg[code]) agg[code] = { code, verifications: 0, v_original: 0, v_used: 0, v_notfound: 0, reports: 0 };
+      return agg[code];
+    };
+
+    (vrows || []).forEach(r => {
+      const a = ensure(resolveWilayaCode(r.city));
+      if (!a) return;
+      a.verifications++;
+      if (r.result === 'ORIGINAL') a.v_original++;
+      else if (r.result === 'USED') a.v_used++;
+      else if (r.result === 'NOT_FOUND' || r.result === 'FAKE') a.v_notfound++;
+    });
+    (rrows || []).forEach(r => {
+      const a = ensure(resolveWilayaCode(r.wilaya));
+      if (a) a.reports++;
     });
 
-    if (!r.ok) {
-      const errText = await r.text();
-      console.error('wilaya_stats failed:', r.status, errText.slice(0, 300));
-      const forbidden = r.status === 403 || /access denied/i.test(errText);
-      return res.status(forbidden ? 403 : 500).json({
-        status: 'ERROR',
-        message: forbidden ? 'رفض الوصول' : 'خطأ في الخادم',
-        detail: forbidden ? undefined : errText.slice(0, 200)
-      });
-    }
-
-    const rows = await r.json();
-    return res.status(200).json({ status: 'OK', from, to, rows });
+    return res.status(200).json({ status: 'OK', from, to, rows: Object.values(agg) });
   } catch (e) {
     console.error('handleWilayaStats error:', e);
     return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
   }
 }
+
 
 // ============================================================
 // ACTION: REPORTS â€” Ø¨Ù„Ø§ØºØ§Øª ÙˆÙ„Ø§ÙŠØ© Ù…Ø­Ø¯Ø¯Ø©
