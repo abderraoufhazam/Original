@@ -450,16 +450,9 @@ function renderResult(data) {
 
     show("success", `
       <div class="product-card" id="${productCardId}">
-        <div class="pc-top">
-          ${p.product_image ? `<div class="card-image-wrap"><img class="card-image" src="${escapeHtml(p.product_image)}" alt=""></div>` : `<div class="card-image-wrap card-image-placeholder"><img src="/icon.png" alt=""></div>`}
-          <div class="pc-head">
-            <div class="card-badge"><span class="card-badge-icon">✓</span><span>${escapeHtml(t("originalTitle"))} 100%</span></div>
-            ${p.brand ? `<h2 class="card-brand">${escapeHtml(p.brand)}</h2>` : ""}
-            ${p.product_name ? `<p class="card-product">${escapeHtml(p.product_name)}</p>` : ""}
-            <div class="pc-verified">🛡️ ${escapeHtml(t("verifiedBy"))}</div>
-          </div>
-        </div>
-        <div class="card-divider"></div>
+        <div class="card-badge" style="background:linear-gradient(135deg,#16a34a,#22c55e);border:none;"><span class="card-badge-icon">✓</span><span>${escapeHtml(t("originalTitle"))} 100%</span></div>
+        ${p.product_image ? `<div class="card-image-wrap"><img class="card-image" src="${escapeHtml(p.product_image)}" alt=""></div>` : `<div class="card-image-wrap card-image-placeholder"><img src="/icon.png" alt=""></div>`}
+        <div class="card-header">${p.brand ? `<h2 class="card-brand">${escapeHtml(p.brand)}</h2>` : ""}${p.product_name ? `<p class="card-product">${escapeHtml(p.product_name)}</p>` : ""}<div style="font-size:12px;color:#16a34a;font-weight:700;margin-top:6px;">🛡️ ${escapeHtml(t("verifiedBy"))}</div></div>
         <div class="card-details">
           ${p.reference ? `<div class="card-detail-row"><span class="card-detail-icon">🔖</span><span class="card-detail-label">${escapeHtml(t("referenceLabel"))}</span><span class="card-detail-value">${escapeHtml(p.reference)}</span></div>` : ""}
           ${p.lot ? `<div class="card-detail-row"><span class="card-detail-icon">📦</span><span class="card-detail-label">${escapeHtml(t("lotLabel"))}</span><span class="card-detail-value">${escapeHtml(p.lot)}</span></div>` : ""}
