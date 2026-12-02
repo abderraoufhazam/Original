@@ -422,7 +422,7 @@ async function handleCreate(req, res, auth) {
 // ============================================================
 async function handleList(req, res, auth) {
   try {
-    const search = (req.body.search || '').trim();
+    const search = (req.body.search || '').trim().toLowerCase();
     const status = (req.body.status || '').trim();
     const paymentStatus = (req.body.payment_status || '').trim();
     const limit = Math.min(parseInt(req.body.limit || 200, 10), 1000);
@@ -437,7 +437,7 @@ async function handleList(req, res, auth) {
           'Authorization': `Bearer ${auth.serviceKey}`
         },
         body: JSON.stringify({
-          p_search: search || null,
+          p_search: null, // نجلب الكل ثم نفلتر client-side لضمان مطابقة اسم العلامة
           p_status: status || null,
           p_limit: limit
         })
@@ -450,8 +450,18 @@ async function handleList(req, res, auth) {
     }
 
     let orders = await queryRes.json();
+    if (!Array.isArray(orders)) orders = [];
 
-    if (paymentStatus && Array.isArray(orders)) {
+    // فلترة البحث client-side (اسم العلامة + رقم الطلب)
+    if (search) {
+      orders = orders.filter(o => {
+        const bn = (o.brand_name || '').toLowerCase();
+        const on = (o.order_number || '').toLowerCase();
+        return bn.includes(search) || on.includes(search);
+      });
+    }
+
+    if (paymentStatus) {
       orders = orders.filter(o => o.payment_status === paymentStatus);
     }
 
