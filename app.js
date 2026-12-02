@@ -49,10 +49,20 @@ function escapeHtml(v = "") {
 function show(type, html) {
   result.className = "result " + type;
   result.innerHTML = html;
+  const modal = document.getElementById("resultModal");
+  if (modal) modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
   if (type === "success") vibrate([80, 50, 80]);
   else if (type === "warning") vibrate([150, 80, 150]);
   else if (type === "danger") vibrate([250, 100, 250, 100, 250]);
 }
+
+window.closeResultModal = function () {
+  const modal = document.getElementById("resultModal");
+  if (modal) modal.classList.add("hidden");
+  document.body.style.overflow = "";
+  result.className = "result hidden";
+};
 
 // ============================================================
 // OFFLINE HISTORY
