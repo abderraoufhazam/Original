@@ -77,10 +77,55 @@ function saveVerification(code, status, product) {
       product: product ? { brand: product.brand || null, product_name: product.product_name || null } : null,
       date: new Date().toISOString()
     });
-    history = history.slice(0, 5);
+    history = history.slice(0, 10);
     localStorage.setItem(key, JSON.stringify(history));
   } catch (e) { console.warn("Save history error:", e); }
 }
+
+// ============================================================
+// التحققات السابقة (نافذة منبثقة)
+// ============================================================
+function historyStatus(status) {
+  if (status === "ORIGINAL") return { icon: "✅", text: "منتج أصلي", cls: "h-orig" };
+  if (status === "USED") return { icon: "⚠️", text: "الكود مستعمل", cls: "h-used" };
+  if (status === "PENDING") return { icon: "⏳", text: "غير مفعّل", cls: "h-pending" };
+  if (status === "FAKE" || status === "NOT_FOUND") return { icon: "❌", text: "منتج مقلد", cls: "h-fake" };
+  return { icon: "❓", text: "غير معروف", cls: "" };
+}
+
+window.openHistoryModal = function () {
+  try {
+    const history = JSON.parse(localStorage.getItem("qr_verify_history") || "[]");
+    const box = document.getElementById("historyModal");
+    const list = document.getElementById("historyList");
+    if (!box || !list) return;
+
+    if (!history.length) {
+      list.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:24px 0">لا توجد تحققات سابقة بعد.</p>';
+    } else {
+      list.innerHTML = history.slice(0, 10).map(h => {
+        const s = historyStatus(h.status);
+        const brand = (h.product && h.product.brand) || "—";
+        return `<div class="hist-row">
+          <span class="hist-code">${escapeHtml(h.code || "")}</span>
+          <span class="hist-brand">${escapeHtml(brand)}</span>
+          <span class="hist-result ${s.cls}">${s.icon} ${s.text}</span>
+        </div>`;
+      }).join("");
+    }
+    box.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  } catch (e) { console.warn("openHistoryModal:", e); }
+};
+
+window.closeHistoryModal = function () {
+  const box = document.getElementById("historyModal");
+  if (box) box.classList.add("hidden");
+  document.body.style.overflow = "";
+};
+
+const historyBtn = document.getElementById("historyBtn");
+if (historyBtn) historyBtn.addEventListener("click", window.openHistoryModal);
 
 function loadOfflineHistory() {
   try {
