@@ -1119,7 +1119,12 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
-  </style>
+  
+    .dr-btn{padding:6px 14px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);border-radius:100px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+    .dr-btn:hover{color:var(--text);border-color:var(--primary,#16A96B)}
+    .dr-btn.active{background:linear-gradient(135deg,#16A96B,#0ea96b);color:#fff;border-color:transparent}
+
+</style>
 </head>
 <body>
 <div class="bg"></div>
@@ -1318,7 +1323,14 @@
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-card-title">
-              <span>Vérifications — 30 derniers jours</span>
+              <span id="chartDailyTitle">Vérifications — 30 derniers jours</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0;">
+              <button type="button" class="dr-btn" data-days="1">اليوم</button>
+              <button type="button" class="dr-btn" data-days="7">أسبوع</button>
+              <button type="button" class="dr-btn active" data-days="30">شهر</button>
+              <button type="button" class="dr-btn" data-days="365">عام</button>
+              <button type="button" class="dr-btn" data-days="0">الكل</button>
             </div>
             <div class="chart-canvas-wrap">
               <canvas id="chartDaily"></canvas>
@@ -1479,6 +1491,7 @@ const $ = id => document.getElementById(id);
 
 let allReports = [];
 let chartDaily = null;
+let dailyRange = 30;
 let chartStatus = null;
 let chartWilayas = null;
 
@@ -1613,16 +1626,26 @@ async function loadDailyChart() {
       dayMap[key] = (dayMap[key] || 0) + 1;
     });
 
-    const labels = [];
-    const counts = [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const key = d.toLocaleDateString("en-CA");
-      labels.push(d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }));
-      counts.push(dayMap[key] || 0);
+    let labels = [];
+    let counts = [];
+    if (dailyRange === 0) {
+      // كل الأيام المتاحة (مرتبة)
+      const keys = Object.keys(dayMap).sort();
+      labels = keys.map(k => {
+        const d = new Date(k + "T00:00:00");
+        return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+      });
+      counts = keys.map(k => dayMap[k]);
+    } else {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      for (let i = dailyRange - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        const key = d.toLocaleDateString("en-CA");
+        labels.push(d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }));
+        counts.push(dayMap[key] || 0);
+      }
     }
 
     if (chartDaily) chartDaily.destroy();
@@ -2081,6 +2104,19 @@ async function loadReports() {
 // ============================================================
 // INIT
 // ============================================================
+// أزرار اختيار الفترة للرسم اليومي
+const DR_LABELS = { 1: "Vérifications — aujourd'hui", 7: "Vérifications — 7 derniers jours", 30: "Vérifications — 30 derniers jours", 365: "Vérifications — 12 derniers mois", 0: "Vérifications — toute la période" };
+document.querySelectorAll(".dr-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    dailyRange = parseInt(b.dataset.days, 10);
+    document.querySelectorAll(".dr-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    const ti = $("chartDailyTitle");
+    if (ti) ti.textContent = DR_LABELS[dailyRange] || "Vérifications";
+    loadDailyChart();
+  });
+});
+
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
 
