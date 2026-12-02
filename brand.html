@@ -1593,11 +1593,37 @@ async function loadDailyChart() {
   const ctx = $("chartDaily");
   if (!ctx) return;
   try {
-    const { data, error } = await sb.rpc("brand_get_daily_verifications");
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const brandName = session.user.user_metadata?.brand_name;
+    if (!brandName) return;
+
+    // قراءة التحققات مباشرة من qr_verifications (بدل RPC قديم)
+    const { data, error } = await sb
+      .from("qr_verifications")
+      .select("created_at")
+      .ilike("brand", `%${brandName}%`)
+      .limit(5000);
     if (error) throw error;
 
-    const labels = (data || []).map(d => d.label);
-    const counts = (data || []).map(d => d.count);
+    const dayMap = {};
+    (data || []).forEach(r => {
+      if (!r.created_at) return;
+      const key = new Date(r.created_at).toLocaleDateString("en-CA"); // YYYY-MM-DD بالتوقيت المحلي
+      dayMap[key] = (dayMap[key] || 0) + 1;
+    });
+
+    const labels = [];
+    const counts = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const key = d.toLocaleDateString("en-CA");
+      labels.push(d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }));
+      counts.push(dayMap[key] || 0);
+    }
 
     if (chartDaily) chartDaily.destroy();
     const colors = getThemeColors();
