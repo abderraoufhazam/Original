@@ -218,6 +218,8 @@
       <button type="submit" id="verifyBtn" data-i18n="verifyBtn">VÉRIFIER</button>
     </form>
 
+    <button type="button" id="historyBtn" class="history-btn">🕘 التحققات السابقة</button>
+
     <style>
       .result-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
       .result-modal.hidden{display:none}
@@ -226,12 +228,43 @@
       .result-modal-box #result{width:100%;max-width:520px;margin:0 auto}
       .result-modal-close{position:absolute;top:12px;left:12px;width:34px;height:34px;border-radius:50%;border:0;background:#f1f5f9;color:#334155;font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center;z-index:3;line-height:1}
       .result-modal-close:hover{background:#e2e8f0}
+
+      .history-btn{margin:14px 0 0;width:100%;padding:11px;border:1.5px dashed var(--border,#cbd5e1);border-radius:12px;background:transparent;color:var(--text-muted,#64748b);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+      .history-btn:hover{border-color:var(--primary,#16A96B);color:var(--primary,#16A96B);background:rgba(22,169,107,.05)}
+
+      .history-modal{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:20px}
+      .history-modal.hidden{display:none}
+      .history-modal-backdrop{position:absolute;inset:0;background:rgba(0,18,36,.45);backdrop-filter:blur(3px)}
+      .history-modal-box{position:relative;width:100%;max-width:460px;max-height:82vh;overflow-y:auto;background:#fff;border-radius:20px;padding:20px 18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55)}
+      .history-modal-title{font-size:17px;font-weight:900;color:#0f172a;margin:0 0 4px}
+      .history-modal-sub{font-size:12px;color:#64748b;margin:0 0 14px}
+      .history-modal-close{position:absolute;top:12px;left:12px;width:32px;height:32px;border-radius:50%;border:0;background:#f1f5f9;color:#334155;font-size:17px;font-weight:700;cursor:pointer;display:grid;place-items:center;line-height:1}
+      .history-modal-close:hover{background:#e2e8f0}
+
+      .hist-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #eef2f7;border-radius:12px;margin-bottom:8px;background:#fafcff}
+      .hist-code{font-family:monospace;font-weight:800;font-size:13px;color:#0f172a;letter-spacing:1px;direction:ltr}
+      .hist-brand{flex:1;min-width:0;font-size:13px;font-weight:700;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+      .hist-result{flex-shrink:0;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:100px}
+      .h-orig{background:#dcfce7;color:#15803d}
+      .h-used{background:#fef3c7;color:#b45309}
+      .h-pending{background:#fef9c3;color:#a16207}
+      .h-fake{background:#fee2e2;color:#b91c1c}
     </style>
     <div id="resultModal" class="result-modal hidden">
       <div class="result-modal-backdrop" onclick="window.closeResultModal()"></div>
       <div class="result-modal-box">
         <button type="button" class="result-modal-close" onclick="window.closeResultModal()" aria-label="إغلاق">✕</button>
         <div id="result" class="result"></div>
+      </div>
+    </div>
+
+    <div id="historyModal" class="history-modal hidden">
+      <div class="history-modal-backdrop" onclick="window.closeHistoryModal()"></div>
+      <div class="history-modal-box">
+        <button type="button" class="history-modal-close" onclick="window.closeHistoryModal()" aria-label="إغلاق">✕</button>
+        <h2 class="history-modal-title">🕘 التحققات السابقة</h2>
+        <p class="history-modal-sub">آخر 10 تحققات على هذا الجهاز</p>
+        <div id="historyList"></div>
       </div>
     </div>
 
