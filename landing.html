@@ -238,11 +238,7 @@ footer{padding:52px 0 34px;border-top:1px solid var(--stroke)}
 <body>
 
 <div id="progress"></div>
-<div id="spot"></div>
 <div class="bg"></div>
-<div class="aurora"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
-<canvas id="grid"></canvas>
-<canvas id="particles"></canvas>
 
 <nav id="nav">
   <div class="inner">
@@ -428,15 +424,7 @@ function goVerify(e){e.preventDefault();var c=document.getElementById('homeCode'
 // شريط التقدم
 addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;document.getElementById('progress').style.width=(scrollY/h*100)+'%'});
 
-// بقعة ضوء تتبع الماوس
-addEventListener('mousemove',e=>{const s=document.getElementById('spot');s.style.setProperty('--mx',e.clientX+'px');s.style.setProperty('--my',e.clientY+'px')});
 
-// شبكة
-const g=document.getElementById('grid'),gc=g.getContext('2d');
-function size(){g.width=innerWidth;g.height=innerHeight}size();addEventListener('resize',size);
-(function draw(){gc.clearRect(0,0,g.width,g.height);gc.strokeStyle='rgba(120,180,255,.06)';gc.lineWidth=1;const s=46;
-  for(let x=0;x<g.width;x+=s){gc.beginPath();gc.moveTo(x,0);gc.lineTo(x,g.height);gc.stroke()}
-  for(let y=0;y<g.height;y+=s){gc.beginPath();gc.moveTo(0,y);gc.lineTo(g.width,y);gc.stroke()}})();
 
 // جسيمات
 const p=document.getElementById('particles'),pc=p.getContext('2d');p.width=innerWidth;p.height=innerHeight;
