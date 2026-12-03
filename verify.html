@@ -238,6 +238,16 @@
       </div>
     </div>
 
+    <div id="historyModal" class="history-modal hidden">
+      <div class="history-modal-backdrop" onclick="window.closeHistoryModal()"></div>
+      <div class="history-modal-box">
+        <button type="button" class="history-modal-close" onclick="window.closeHistoryModal()" aria-label="إغلاق">✕</button>
+        <h2 class="history-modal-title">🕘 التحققات السابقة</h2>
+        <p class="history-modal-sub">آخر 10 تحققات على هذا الجهاز</p>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
     /div>
 
     <div id="feedbackSection" class="feedback-section hidden">
