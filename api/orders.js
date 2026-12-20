@@ -296,19 +296,34 @@ async function handleCreate(req, res, auth) {
     let isRegistered = false;
     let finalUserId = brand_user_id || null;
 
-    if (!finalUserId) {
-      // ✅ استخدام الدالة الجديدة مع pagination
-      const users = await fetchAllUsers(auth.supabaseUrl, auth.serviceKey);
-      const foundUser = users.find(u =>
-        (u.user_metadata?.brand_name || '').toLowerCase() === brand_name.toLowerCase().trim()
-      );
-      if (foundUser) {
-        isRegistered = true;
-        finalUserId = foundUser.id;
-      }
-    } else {
-      isRegistered = true;
+    // 🔒 S3: جلب كل العلامات مرة واحدة (مصدر موثوق) — فشل القراءة يوقف العملية
+    const brandsRes = await fetch(
+      `${auth.supabaseUrl}/rest/v1/brands?select=user_id,brand_name`,
+      { headers: { 'apikey': auth.serviceKey, 'Authorization': `Bearer ${auth.serviceKey}` } }
+    );
+    if (!brandsRes.ok) {
+      return res.status(500).json({ status: 'ERROR', message: 'تعذّر التحقق من العلامات (فشل استعلام)' });
     }
+    const allBrands = (await brandsRes.json()) || [];
+    const nameMatches = allBrands.filter(b =>
+      (b.brand_name || '').toLowerCase() === brand_name.toLowerCase().trim()
+    );
+
+    if (finalUserId) {
+      const owned = allBrands.find(b => b.user_id === finalUserId);
+      if (!owned) {
+        return res.status(400).json({ status: 'ERROR', message: 'brand_user_id غير صالح (لا يملك علامة).' });
+      }
+      if ((owned.brand_name || '').toLowerCase() !== brand_name.toLowerCase().trim()) {
+        return res.status(400).json({ status: 'ERROR', message: 'brand_user_id لا يطابق brand_name.' });
+      }
+      isRegistered = true;
+    } else {
+      if (nameMatches.length === 1) { isRegistered = true; finalUserId = nameMatches[0].user_id; }
+      else if (nameMatches.length > 1) { finalUserId = null; isRegistered = false; }
+      else { finalUserId = null; isRegistered = false; }
+    }
+
 
     const initialStatus = 'IN_PRODUCTION';
 
@@ -391,7 +406,10 @@ async function handleCreate(req, res, auth) {
       return res.status(500).json({ status: 'ERROR', message: 'Erreur insertion items', detail: err.slice(0, 200) });
     }
 
-    await upsertBrandMeta(auth, brand_name.trim(), finalUserId, totalPrice);
+    const metaResult = await upsertBrandMeta(auth, brand_name.trim(), finalUserId, totalPrice);
+    if (!metaResult.ok) {
+      console.warn('Order saved but brands_meta not updated:', metaResult.error);
+    }
 
     sendOrderNotification(auth, orderNumber, brand_name, totalQty, totalPrice, 'CREATED');
 
@@ -883,68 +901,50 @@ async function handleListBrands(req, res, auth) {
 // ============================================================
 async function upsertBrandMeta(auth, brandName, userId, amount) {
   try {
+    if (!userId) return { ok: false, error: 'no userId' };
+
     const metaRes = await fetch(
-      `${auth.supabaseUrl}/rest/v1/brands_meta?brand_name=eq.${encodeURIComponent(brandName)}&select=*`,
-      {
-        headers: {
-          'apikey': auth.serviceKey,
-          'Authorization': `Bearer ${auth.serviceKey}`
-        }
-      }
+      `${auth.supabaseUrl}/rest/v1/brands_meta?user_id=eq.${encodeURIComponent(userId)}&select=*`,
+      { headers: { 'apikey': auth.serviceKey, 'Authorization': `Bearer ${auth.serviceKey}` } }
     );
-    const existing = metaRes.ok ? await metaRes.json() : [];
+    if (!metaRes.ok) return { ok: false, error: 'read brands_meta failed: ' + metaRes.status };
 
-    if (existing && existing.length > 0) {
-      const current = existing[0];
-      const newTotalSpent = parseFloat(current.total_spent || 0) + parseFloat(amount || 0);
-      const newTotalOrders = (current.total_orders || 0) + 1;
+    const rows = (await metaRes.json()) || [];
+    const exact = rows.filter(m => (m.brand_name || '').toLowerCase() === String(brandName || '').toLowerCase().trim());
 
+    if (exact.length > 1) {
+      return { ok: false, error: 'ambiguous brands_meta rows (' + exact.length + ') for "' + brandName + '"' };
+    }
+
+    if (exact.length === 1) {
+      // exact.length === 1 هنا، لذا لا غموض: نفكّك العنصر الوحيد
+      const [target] = exact;
+      const newTotalSpent = parseFloat(target.total_spent || 0) + parseFloat(amount || 0);
+      const newTotalOrders = (target.total_orders || 0) + 1;
       let tier = 'REGULAR';
       if (newTotalSpent >= 100000) tier = 'VIP';
       else if (newTotalSpent >= 50000) tier = 'GOLD';
       else if (newTotalSpent >= 10000) tier = 'SILVER';
 
-      await fetch(
-        `${auth.supabaseUrl}/rest/v1/brands_meta?brand_name=eq.${encodeURIComponent(brandName)}`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': auth.serviceKey,
-            'Authorization': `Bearer ${auth.serviceKey}`,
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({
-            total_spent: newTotalSpent,
-            total_orders: newTotalOrders,
-            tier: tier,
-            user_id: userId,
-            updated_at: new Date().toISOString()
-          })
-        }
-      );
-    } else {
-      await fetch(`${auth.supabaseUrl}/rest/v1/brands_meta`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': auth.serviceKey,
-          'Authorization': `Bearer ${auth.serviceKey}`,
-          'Prefer': 'return=minimal'
-        },
-        body: JSON.stringify({
-          brand_name: brandName,
-          user_id: userId,
-          total_spent: parseFloat(amount || 0),
-          total_orders: 1,
-          tier: 'REGULAR'
-        })
+      const patchRes = await fetch(`${auth.supabaseUrl}/rest/v1/brands_meta?id=eq.${target.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'apikey': auth.serviceKey, 'Authorization': `Bearer ${auth.serviceKey}`, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ total_spent: newTotalSpent, total_orders: newTotalOrders, tier: tier, updated_at: new Date().toISOString() })
       });
+      return patchRes.ok ? { ok: true } : { ok: false, error: 'patch brands_meta failed: ' + patchRes.status };
     }
+
+    const postRes = await fetch(`${auth.supabaseUrl}/rest/v1/brands_meta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': auth.serviceKey, 'Authorization': `Bearer ${auth.serviceKey}`, 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ brand_name: brandName, user_id: userId, total_spent: parseFloat(amount || 0), total_orders: 1, tier: 'REGULAR' })
+    });
+    return postRes.ok ? { ok: true } : { ok: false, error: 'insert brands_meta failed: ' + postRes.status };
   } catch (e) {
-    console.warn('upsertBrandMeta error:', e);
+    return { ok: false, error: 'upsertBrandMeta error: ' + String(e).slice(0, 100) };
   }
 }
+
 
 async function sendOrderNotification(auth, orderNumber, brandName, qty, price, status, options = {}) {
   try {
