@@ -228,6 +228,27 @@ const rpcResponse = await fetch(
 
     const data = await rpcResponse.json();
 
+    // 🔒 S3: user_id يُشتق من الكود الفعلي عبر الهاش الفريد (لا من نص العلامة المرسل).
+    // فشل الجلب لا يُعطّل تحقق المستهلك، ولا يُسند ملكية خاطئة: يبقى user_id=null مع تحذير واضح.
+    let ownerUserId = null;
+    if (data && data.status && data.status !== 'NOT_FOUND') {
+      try {
+        const ownerRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/qr_codes?secret_code_hash=eq.${codeHash}&select=user_id&limit=1`,
+          { headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
+        );
+        if (ownerRes.ok) {
+          const oo = await ownerRes.json();
+          // secret_code_hash فريد ⇒ صف واحد فقط؛ أي عدد غير 1 ⇒ null (لا إسناد خاطئ)
+          ownerUserId = (Array.isArray(oo) && oo.length === 1) ? oo[0].user_id : null;
+        } else {
+          console.warn('verify: owner lookup failed (status ' + ownerRes.status + '); user_id left null');
+        }
+      } catch (e) {
+        console.warn('verify: owner lookup error; user_id left null:', e && e.message);
+      }
+    }
+
     // ✅ استخراج المدينة وتحويلها إلى ولاية
     const rawCity = req.headers['x-vercel-ip-city'] || null;
     let finalCity = rawCity;
@@ -261,7 +282,8 @@ const rpcResponse = await fetch(
       ip: ip,
       city: finalCity, // ✅ إضافة المدينة
       country: country,
-      user_agent: userAgent
+      user_agent: userAgent,
+      user_id: ownerUserId
     };
 
     // ✅ تسجيل التحقق مع انتظار النتيجة لضمان الحفظ
