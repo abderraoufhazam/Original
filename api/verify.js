@@ -211,8 +211,8 @@ const rpcResponse = await fetch(
           'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
         },
         body: JSON.stringify({
-          p_code_hash: codeHash,
-          p_plaintext_code: cleanCode
+          // S4: hash-only verification; plaintext is never sent to the RPC.
+          p_code_hash: codeHash
         })
       }
     );
@@ -275,6 +275,8 @@ const rpcResponse = await fetch(
     // Journaliser la tentative (fire-and-forget)
     const logRow = {
       secret_code: maskCode(cleanCode),
+      // S4-6 (SQL 04): hash link for plaintext-free statistics (legacy rows keep NULL hash).
+      secret_code_hash: codeHash,
       result: data.status || 'UNKNOWN',
       brand: data.product?.brand || null,
       product_name: data.product?.product_name || null,

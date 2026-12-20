@@ -163,7 +163,7 @@ if (_ov) _ov.addEventListener("click", () => {
 async function loadStats() {
   const statuses = ["UNUSED", "USED", "DISABLED", "EXPIRED"];
   for (const st of statuses) {
-    const { count, error } = await sb.from("qr_codes").select("*", { count: "exact", head: true }).eq("secret_status", st);
+    const { count, error } = await sb.from("qr_codes").select("id", { count: "exact", head: true }).eq("secret_status", st);
     const el = $("stat" + st.charAt(0) + st.slice(1).toLowerCase());
     if (el) el.textContent = error ? "—" : (count ?? 0);
   }
@@ -824,19 +824,23 @@ async function loadAdvancedSearch() {
   if (statsBox) statsBox.style.display = "none";
 
   try {
-    let query = sb.from("qr_codes").select("*").order("created_at", { ascending: false }).limit(limit);
-    if (status) query = query.eq("secret_status", status);
-    if (dateFrom) query = query.gte("created_at", dateFrom + "T00:00:00");
-    if (dateTo) query = query.lte("created_at", dateTo + "T23:59:59");
-    if (text) {
-      const s = text.replace(/[%,()]/g, "");
-      query = query.or(`brand.ilike.%${s}%,lot.ilike.%${s}%,secret_code.ilike.%${s}%,reference.ilike.%${s}%,product_name.ilike.%${s}%`);
+    const token = await getAdminToken();
+    if (!token) { resultsBox.innerHTML = `<p class="muted">Connectez-vous.</p>`; return; }
+
+    // S4-1: server-side admin search; never reads secret_code via PostgREST,
+    // never returns the full code (display is masked server-side).
+    const res = await fetch("/api/batch-manager?action=admin-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ access_token: token, q: text, status, dateFrom, dateTo, limit })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.status !== "OK") {
+      resultsBox.innerHTML = `<p class="muted">Erreur : ${escapeHtml(json.message || ("HTTP " + res.status))}</p>`;
+      return;
     }
 
-    const { data, error } = await query;
-    if (error) { resultsBox.innerHTML = `<p class="muted">Erreur : ${escapeHtml(error.message)}</p>`; return; }
-
-    advSearchData = data || [];
+    advSearchData = json.rows || [];
     if (advSearchData.length === 0) { resultsBox.innerHTML = `<p class="muted" style="text-align:center;padding:40px 0">Aucun résultat.</p>`; return; }
 
     const counts = { PENDING: 0, UNUSED: 0, USED: 0, DISABLED: 0, EXPIRED: 0 };
@@ -858,7 +862,7 @@ async function loadAdvancedSearch() {
       const date = r.created_at ? new Date(r.created_at).toLocaleString() : "—";
       html += `<div class="log-row log-${cls}" style="padding:14px">
         <div class="log-top"><span class="log-result log-result-${cls}">${escapeHtml(r.secret_status)}</span><span class="log-date">${escapeHtml(date)}</span></div>
-        <div class="log-code" style="font-size:14px">${escapeHtml(formatDisplayCode(r.secret_code) || "—")}</div>
+        <div class="log-code" style="font-size:14px">${escapeHtml(r.masked_code || "•••••••")}</div>
         <div class="log-meta">${r.brand ? `<span>🏷 ${escapeHtml(r.brand)}</span>` : ""}${r.lot ? `<span>📦 ${escapeHtml(r.lot)}</span>` : ""}</div>
       </div>`;
     });
@@ -1410,7 +1414,21 @@ if (_sBtn) _sBtn.onclick = async () => {
   if (!res) return;
   if (!code) { res.className = "result hidden"; return; }
 
-  const { data, error } = await sb.from("qr_codes").select("*").eq("secret_code", code).limit(1);
+  // S4-1: server-side lookup by SHA-256 hash; no plaintext read or full code return.
+  const token = await getAdminToken();
+  if (!token) { res.className = "result danger"; res.innerHTML = `<h2>Connectez-vous.</h2>`; return; }
+  let data = null, error = null;
+  try {
+    const resp = await fetch("/api/batch-manager?action=admin-lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ access_token: token, code })
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok || json.status !== "OK") error = json.message || ("HTTP " + resp.status);
+    else data = json.found ? [json.row] : [];
+  } catch (e) { error = e.message; }
+
   if (error || !data || data.length === 0) {
     res.className = "result danger";
     res.innerHTML = `<h2>NON TROUVÉ</h2>`;
@@ -1670,14 +1688,36 @@ if (_advReset) _advReset.onclick = () => {
 };
 
 const _advExport = $("advExportBtn");
-if (_advExport) _advExport.onclick = () => {
-  if (!advSearchData || advSearchData.length === 0) { window.toast("Aucun résultat.", "error"); return; }
-  const rows = advSearchData.map(r => ({ "Code": r.secret_code || "", "Statut": r.secret_status || "", "Marque": r.brand || "", "Lot": r.lot || "" }));
-  downloadExcel(rows, "Recherche_Avancee", "Résultats");
+if (_advExport) _advExport.onclick = async () => {
+  const token = await getAdminToken();
+  if (!token) { window.toast("Connectez-vous.", "error"); return; }
+  const limit = parseInt($("advSearchLimit")?.value || "100", 10);
+  try {
+    // S4-1: advanced export goes through the existing admin-only server export
+    // endpoint (same filters as admin-search); full codes are returned only here
+    // for the authorized Excel export, exactly like "Tous les codes".
+    const res = await fetch("/api/batch-manager?action=export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({
+        access_token: token,
+        q: $("advSearchText")?.value?.trim() || "",
+        status: $("advSearchStatus")?.value || "",
+        dateFrom: $("advSearchDateFrom")?.value || "",
+        dateTo: $("advSearchDateTo")?.value || "",
+        limit
+      })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.status !== "OK") throw new Error(json.message || ("HTTP " + res.status));
+    if (!json.rows || json.rows.length === 0) { window.toast("Aucun résultat.", "error"); return; }
+    const rows = json.rows.map(r => ({ "Code": r.secret_code || "", "Statut": r.secret_status || "", "Marque": r.brand || "", "Lot": r.lot || "" }));
+    downloadExcel(rows, "Recherche_Avancee", "Résultats");
+  } catch (e) { window.toast("Erreur export: " + e.message, "error"); }
 };
 
 // ── تصدير كل الأكواد (بلا حد الـ 100) ──
-// يمر عبر /api/admin-codes الذي يتحقق من صلاحية الأدمن في السيرفر،
+// يمر عبر /api/batch-manager?action=export الذي يتحقق من صلاحية الأدمن في السيرفر،
 // ويحترم الفلاتر الحالية (البحث، الحالة، التواريخ).
 const _exportAll = $("exportAllCodesBtn");
 if (_exportAll) _exportAll.onclick = async () => {

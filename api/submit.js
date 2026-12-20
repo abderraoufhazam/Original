@@ -1,4 +1,4 @@
-﻿// api/submit.js
+// api/submit.js
 // API موحّد: feedback + report + message + signup + notify-shop
 // + إشعارات واتساب تلقائية للأدمن عبر Green API
 // + إشعار بريد إلكتروني عبر Resend
@@ -127,6 +127,8 @@ async function handleFeedback(req, res) {
 
     const row = {
       secret_code: maskCode(cleanCode),
+      // S4-6 (SQL 04): hash link for plaintext-free brand rating statistics.
+      secret_code_hash: hashCode(cleanCode),
       type: type,
       rating: type === 'rating' ? parseInt(rating, 10) : null,
       comment: (comment || '').trim().slice(0, 1000) || null,
@@ -400,7 +402,8 @@ async function handleReport(req, res) {
         'Prefer': 'return=minimal'
       },
       body: JSON.stringify({
-        attempted_code: cleanCode || null,
+        // S4: never store raw attempted codes in new reports; legacy rows stay untouched.
+    attempted_code: cleanCode ? maskCode(cleanCode) : null,
         wilaya: cleanWilaya,
         comment: cleanComment,
         product_image: imageUrl,

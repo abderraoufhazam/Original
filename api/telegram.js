@@ -148,7 +148,7 @@ async function verifyCode(code) {
     const codeHash = hashCode(code);
 
     const rpcRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/rpc/verify_code_v2`,
+      `${SUPABASE_URL}/rest/v1/rpc/verify_code_v3`,
       {
         method: "POST",
         headers: {
@@ -157,8 +157,8 @@ async function verifyCode(code) {
           "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
         },
         body: JSON.stringify({
-          p_code_hash: codeHash,
-          p_plaintext_code: code
+          // S4: hash-only verification; plaintext is not sent to the RPC.
+          p_code_hash: codeHash
         })
       }
     );

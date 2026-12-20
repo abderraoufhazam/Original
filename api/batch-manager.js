@@ -1,16 +1,22 @@
-﻿// api/batch-manager.js
+// api/batch-manager.js
 // API Ù…ÙˆØ­Ù‘Ø¯: create (Ø¥Ù†Ø´Ø§Ø¡ Ø¯ÙØ¹Ø©) + print (ÙÙƒ ØªØ´ÙÙŠØ± Ù„Ù„Ø·Ø¨Ø§Ø¹Ø©)
 // Ø§Ù„Ø§Ø³ØªØ®Ø¯Ø§Ù…:
 //   POST /api/batch-manager?action=create   { brand, quantity, ... }
 //   POST /api/batch-manager?action=print    { lot }
 
-import { hashCode, encryptCode, generateSecretCode, decryptCode, encryptCodeWith, decryptCodeWith } from './_crypto.js';
+import { hashCode, encryptCode, generateSecretCode, decryptCode, encryptCodeWith, decryptCodeWith, maskCode } from './_crypto.js';
 import { getClientIp } from './_turnstile.js';
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map(e => e.trim().toLowerCase())
   .filter(Boolean);
+
+// S4 remediation: new codes are written without plaintext secret_code by default.
+// S4_WRITE_PLAINTEXT=true is the temporary rollback switch (legacy write mode).
+function shouldWritePlaintext() {
+  return String(process.env.S4_WRITE_PLAINTEXT || '').toLowerCase() === 'true';
+}
 
 // 🔒 S3: جلب كل سجلات LOT عبر الصفحات (لا نعتمد على limit=1000)
 async function fetchAllLotRows(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, lot, selectColumns, hardCap = 25000) {
@@ -59,6 +65,8 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (action === 'update-lot') return handleUpdateLot(req, res);
   if (action === 'print')  return handlePrint(req, res);
   if (action === 'export') return handleExportCodes(req, res);
+  if (action === 'admin-search') return handleAdminSearch(req, res);
+  if (action === 'admin-lookup') return handleAdminLookup(req, res);
   if (action === 'stats')  return handleWilayaStats(req, res);
   if (action === 'rekey')  return handleRekey(req, res);
   if (action === 'rekey-status') return handleRekeyStatus(req, res);
@@ -304,7 +312,7 @@ async function handleCreate(req, res) {
       const code = generateSecretCode();
       codes.push(code);
       rows.push({
-        secret_code: code,
+        secret_code: shouldWritePlaintext() ? code : null,
         secret_code_hash: hashCode(code),
         secret_code_encrypted: encryptCode(code),
         secret_status: status,
@@ -437,7 +445,7 @@ async function handleAddCodes(req, res) {
       const code = generateSecretCode();
       codes.push(code);
       rows.push({
-        secret_code: code,
+        secret_code: shouldWritePlaintext() ? code : null,
         secret_code_hash: hashCode(code),
         secret_code_encrypted: encryptCode(code),
         secret_status: status,
@@ -596,7 +604,7 @@ async function handlePrint(req, res) {
     while (true) {
       const pageRes = await fetch(
         `${SUPABASE_URL}/rest/v1/qr_codes?lot=eq.${encodeURIComponent(cleanLot)}` +
-        `&select=id,secret_code,secret_code_encrypted,secret_status,brand,product_name,reference,manufacture_date,expiry_date,logo_url,created_at` +
+        `&select=id,secret_code_encrypted,secret_status,brand,product_name,reference,manufacture_date,expiry_date,logo_url,created_at` +
         `&order=created_at.asc,id.asc&limit=${PAGE_SIZE}&offset=${offset}`,
         {
           headers: {
@@ -635,8 +643,9 @@ async function handlePrint(req, res) {
 
         if (row.secret_code_encrypted) {
           code = decryptCode(row.secret_code_encrypted);
-        } else if (row.secret_code) {
-          code = row.secret_code;
+        } else {
+          // S4: no plaintext fallback; a row without encrypted payload cannot be printed.
+          decryptionErrors.push({ id: row.id, error: 'missing_encrypted_code' });
         }
 
         if (code) {
@@ -854,9 +863,8 @@ async function handleExportCodes(req, res) {
       let plain = null;
       if (r.secret_code_encrypted) {
         try { plain = decryptCode(r.secret_code_encrypted); } catch (e) { plain = null; }
-      } else if (r.secret_code) {
-        plain = r.secret_code;
       }
+      // S4: no plaintext fallback; export decodes only the encrypted payload.
       const copy = Object.assign({}, r);
       delete copy.secret_code_encrypted;
       copy.secret_code = plain;
@@ -872,6 +880,154 @@ async function handleExportCodes(req, res) {
 
   } catch (error) {
     console.error('handleExportCodes error:', error);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+// ============================================================
+// S4-1: Admin-only search / lookup — never returns the full code.
+//   POST /api/batch-manager?action=admin-search
+//     { access_token, q?, status?, dateFrom?, dateTo?, limit? }
+//   POST /api/batch-manager?action=admin-lookup
+//     { access_token, code }
+//
+// Search reads non-secret metadata + secret_code_encrypted only; the masked
+// display value is decrypted server-side. Full codes remain available only via
+// the existing admin print/export endpoints (labels/Excel), unchanged.
+// ============================================================
+
+const ADMIN_SEARCH_DEFAULT_LIMIT = 100;
+const ADMIN_SEARCH_MAX_LIMIT = 1000;
+const ADMIN_SEARCH_COLUMNS = [
+  'id', 'brand', 'lot', 'reference', 'product_name', 'secret_status', 'created_at', 'secret_code_encrypted'
+].join(',');
+
+function adminDisplayMask(row) {
+  if (!row || !row.secret_code_encrypted) return null;
+  try {
+    return maskCode(decryptCode(row.secret_code_encrypted));
+  } catch (e) {
+    // Never fail the whole search/list because one legacy row cannot be decrypted.
+    return null;
+  }
+}
+
+function adminSearchRow(row) {
+  return {
+    id: row.id,
+    brand: row.brand || null,
+    lot: row.lot || null,
+    reference: row.reference || null,
+    product_name: row.product_name || null,
+    secret_status: row.secret_status || null,
+    created_at: row.created_at || null,
+    masked_code: adminDisplayMask(row)
+  };
+}
+
+function adminSearchFilters(body) {
+  const filters = [];
+  const term = sanitizeExportTerm(body.q);
+  if (term) {
+    const p = `*${term}*`;
+    const orParts = [
+      `brand.ilike.${p}`,
+      `product_name.ilike.${p}`,
+      `lot.ilike.${p}`,
+      `reference.ilike.${p}`
+    ];
+    // Full 7-character code => lookup by hash; the old ilike-on-secret_code is gone.
+    const codeCandidate = term.replace(/\s+/g, '').toUpperCase();
+    if (/^[A-Z0-9]{7}$/.test(codeCandidate)) {
+      orParts.push(`secret_code_hash.eq.${hashCode(codeCandidate)}`);
+    }
+    filters.push('or=(' + orParts.join(',') + ')');
+  }
+
+  const status = String(body.status || '').toUpperCase().trim();
+  if (status && EXPORT_STATUSES.includes(status)) filters.push(`secret_status=eq.${status}`);
+
+  if (body.dateFrom) {
+    const d = new Date(body.dateFrom);
+    if (!isNaN(d.getTime())) filters.push(`created_at=gte.${d.toISOString()}`);
+  }
+  if (body.dateTo) {
+    const d = new Date(body.dateTo);
+    if (!isNaN(d.getTime())) {
+      d.setHours(23, 59, 59, 999);
+      filters.push(`created_at=lte.${d.toISOString()}`);
+    }
+  }
+  return filters;
+}
+
+async function handleAdminSearch(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    }
+
+    const auth = await requireAdminToken(req, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    if (!auth.ok) return res.status(auth.code).json({ status: 'ERROR', message: auth.message });
+
+    const body = req.body || {};
+    const limitRaw = parseInt(body.limit, 10);
+    const limit = Math.min(
+      ADMIN_SEARCH_MAX_LIMIT,
+      Math.max(1, Number.isFinite(limitRaw) ? limitRaw : ADMIN_SEARCH_DEFAULT_LIMIT)
+    );
+    const filters = adminSearchFilters(body);
+    const query = filters.length ? '&' + filters.join('&') : '';
+    const svc = { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
+
+    const url = `${SUPABASE_URL}/rest/v1/qr_codes?select=${ADMIN_SEARCH_COLUMNS}${query}&order=created_at.desc&limit=${limit}`;
+    const r = await fetch(url, { headers: svc });
+    if (!r.ok) {
+      const errText = await r.text();
+      console.error('admin-search: query failed', r.status, errText);
+      return res.status(500).json({ status: 'ERROR', message: 'Erreur serveur' });
+    }
+    const raw = await r.json();
+    const rows = Array.isArray(raw) ? raw.map(adminSearchRow) : [];
+    return res.status(200).json({ status: 'OK', count: rows.length, limit, rows });
+  } catch (error) {
+    console.error('handleAdminSearch error:', error);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+async function handleAdminLookup(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    }
+
+    const auth = await requireAdminToken(req, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    if (!auth.ok) return res.status(auth.code).json({ status: 'ERROR', message: auth.message });
+
+    const body = req.body || {};
+    const code = String(body.code || '').replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{7}$/.test(code)) {
+      return res.status(400).json({ status: 'ERROR', message: 'Code invalide' });
+    }
+
+    const svc = { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
+    const url = `${SUPABASE_URL}/rest/v1/qr_codes?secret_code_hash=eq.${hashCode(code)}&select=${ADMIN_SEARCH_COLUMNS}&limit=1`;
+    const r = await fetch(url, { headers: svc });
+    if (!r.ok) {
+      const errText = await r.text();
+      console.error('admin-lookup: query failed', r.status, errText);
+      return res.status(500).json({ status: 'ERROR', message: 'Erreur serveur' });
+    }
+    const raw = await r.json();
+    const found = Array.isArray(raw) && raw.length > 0;
+    return res.status(200).json({ status: 'OK', found, row: found ? adminSearchRow(raw[0]) : null });
+  } catch (error) {
+    console.error('handleAdminLookup error:', error);
     return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
   }
 }
