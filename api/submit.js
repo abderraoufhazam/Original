@@ -316,6 +316,33 @@ async function handleReport(req, res) {
       cleanBrand = await resolveBrandName(cleanBrand, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     }
 
+    // 🔒 S3: user_id فقط عند تطابق واحد مؤكد؛ فشل الجلب/الغموض/عدم التطابق ⇒ null (لا إسناد خاطئ)
+    let ownerUserId = null;
+    if (cleanBrand) {
+      try {
+        const brandsRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/brands?select=user_id,brand_name`,
+          { headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
+        );
+        if (brandsRes.ok) {
+          const allBrands = await brandsRes.json();
+          const matches = (allBrands || []).filter(b =>
+            (b.brand_name || '').toLowerCase() === String(cleanBrand || '').toLowerCase().trim()
+          );
+          if (matches.length === 1) {
+            ownerUserId = matches[0].user_id;
+          } else if (matches.length > 1) {
+            console.warn('submit: ambiguous brand match for "' + cleanBrand + '"; user_id left null');
+          }
+          // matches.length === 0 ⇒ null (بلاغ عن علامة غير مسجلة)
+        } else {
+          console.warn('submit: brand lookup failed (status ' + brandsRes.status + '); user_id left null');
+        }
+      } catch (e) {
+        console.warn('submit: brand lookup error; user_id left null:', e && e.message);
+      }
+    }
+
     const ip = getClientIp(req) || 'unknown';
     const userAgent = req.headers['user-agent'] || 'unknown';
 
@@ -382,7 +409,8 @@ async function handleReport(req, res) {
         product_name: cleanProductName,
         ai_analyzed: !!(cleanBrand || cleanProductName),
         ip: ip,
-        user_agent: userAgent
+        user_agent: userAgent,
+        user_id: ownerUserId
       })
     });
 
