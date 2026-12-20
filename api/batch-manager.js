@@ -11,6 +11,31 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map(e => e.trim().toLowerCase())
   .filter(Boolean);
+
+// 🔒 S3: جلب كل سجلات LOT عبر الصفحات (لا نعتمد على limit=1000)
+async function fetchAllLotRows(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, lot, selectColumns, hardCap = 25000) {
+  const PAGE = 1000;
+  const rows = [];
+  let offset = 0;
+  const svc = { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
+  while (true) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/qr_codes?lot=eq.${encodeURIComponent(lot)}&select=${selectColumns}&order=id.asc&limit=${PAGE}&offset=${offset}`,
+      { headers: svc }
+    );
+    if (!res.ok) return { ok: false, kind: 'read', status: res.status };
+    const page = await res.json();
+    if (!Array.isArray(page) || page.length === 0) break;   // لا مزيد من الصفوف
+    if (rows.length + page.length > hardCap) {
+      // 🔒 تجاوز السقف => لا نتابع ببيانات جزئية أبداً
+      return { ok: false, kind: 'overflow', limit: hardCap };
+    }
+    rows.push(...page);
+    if (page.length < PAGE) break;   // آخر صفحة
+    offset += PAGE;
+  }
+  return { ok: true, rows };
+}
 export default async function handler(req, res) {
   // âœ… CORS Ù…Ø­Ù…ÙŠ â€” Ù‚Ø§Ø¦Ù…Ø© Ø£ØµÙˆÙ„ Ù…Ø³Ù…ÙˆØ­Ø©
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://ordiz.online,https://www.ordiz.online,https://original-indol.vercel.app')
@@ -78,10 +103,31 @@ async function handleUpdateLot(req, res) {
     if (!userRes.ok) return res.status(401).json({ status: 'ERROR', message: 'Token invalide' });
 
     const userData = await userRes.json();
+    const userId = userData && userData.id;
     const userEmail = String(userData.email || '').toLowerCase();
-    const userBrand = String((userData.user_metadata && userData.user_metadata.brand_name) || '').trim().toLowerCase();
+
+    // 🔒 S3: جلب كل سجلات اللوت (Pagination) — لا أول صف فقط
+    const all = await fetchAllLotRows(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, lot.trim(), 'user_id');
+    if (!all.ok) {
+      return res.status(all.kind === 'overflow' ? 409 : 500).json({
+        status: 'ERROR',
+        message: all.kind === 'overflow'
+          ? `الدفعة أكبر من الحد المسموح للفحص (${all.limit} سجل)؛ لا يُسمح بالتعديل على نتائج جزئية.`
+          : 'تعذّر قراءة اللوت (فشل استعلام)'
+      });
+    }
+    const lotRows = all.rows;
+    if (lotRows.length === 0) return res.status(404).json({ status: 'ERROR', message: 'الدفعة غير موجودة' });
+
+    const ownerIds = [...new Set(lotRows.map(r => r.user_id).filter(Boolean))];
+    const hasNull = lotRows.some(r => !r.user_id);
+    if (ownerIds.length > 1 || (ownerIds.length === 1 && hasNull)) {
+      return res.status(409).json({ status: 'ERROR', message: 'الدفعة تحتوي أكواداً بمالكين مختلفين أو غير معروفين؛ يرجى مراجعة الأدمن.' });
+    }
+    const ownerId = ownerIds.length === 1 ? ownerIds[0] : null;
+
     const isAdmin = ADMIN_EMAILS.includes(userEmail);
-    const isOwner = userBrand !== '' && userBrand === brand.trim().toLowerCase();
+    const isOwner = ownerId && ownerId === userId;
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ status: 'ERROR', message: 'لا تملك صلاحية تعديل هذه الدفعة.' });
     }
@@ -99,19 +145,21 @@ async function handleUpdateLot(req, res) {
       tiktok_url: tiktok_url || null
     };
 
-    const updRes = await fetch(
-      SUPABASE_URL + '/rest/v1/qr_codes?lot=eq.' + encodeURIComponent(lot.trim()) + '&brand=eq.' + encodeURIComponent(brand.trim()),
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_SERVICE_ROLE_KEY,
-          'Prefer': 'return=minimal'
-        },
-        body: JSON.stringify(fields)
-      }
-    );
+    // 🔒 S3: نطاق PATCH — المالك: lot + user_id؛ الأدمن: lot + brand
+    const filter = isAdmin
+      ? `lot=eq.${encodeURIComponent(lot.trim())}&brand=eq.${encodeURIComponent(brand.trim())}`
+      : `lot=eq.${encodeURIComponent(lot.trim())}&user_id=eq.${encodeURIComponent(userId)}`;
+
+    const updRes = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?${filter}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_SERVICE_ROLE_KEY,
+        'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify(fields)
+    });
 
     if (!updRes.ok) {
       const errText = await updRes.text();
@@ -127,13 +175,14 @@ async function handleUpdateLot(req, res) {
 }
 
 
+
 async function handleCreate(req, res) {
   try {
     const {
       brand, product_name, reference, lot,
       manufacture_date, expiry_date, product_image, logo_url,
       instagram_url, facebook_url, tiktok_url, description,
-      quantity, access_token, initial_status
+      quantity, access_token, initial_status, brand_user_id
     } = req.body || {};
 
     if (!brand || typeof brand !== 'string' || brand.trim() === '') {
@@ -174,31 +223,66 @@ async function handleCreate(req, res) {
       return res.status(401).json({ status: 'ERROR', message: 'Token invalide' });
     }
 
-    // 🔒 الأمن: أدمن أو مالك العلامة فقط يستطيع إنشاء دفعة باسمها
     const userData = await userRes.json();
-    const userEmail = String(userData.email || '').toLowerCase();
-    const userBrand = String((userData.user_metadata && userData.user_metadata.brand_name) || '').trim().toLowerCase();
-    const isAdmin = ADMIN_EMAILS.includes(userEmail);
-    const isOwner = userBrand !== '' && userBrand === brand.trim().toLowerCase();
+    const userId = userData && userData.id;
+    if (!userId) return res.status(401).json({ status: 'ERROR', message: 'Token invalide' });
 
-    if (!isAdmin && !isOwner) {
-      return res.status(403).json({
-        status: 'ERROR',
-        message: 'لا تملك صلاحية إنشاء دفعة لهذه العلامة التجارية.'
-      });
+    const userEmail = String(userData.email || '').toLowerCase();
+    const isAdmin = ADMIN_EMAILS.includes(userEmail);
+    const svcHeaders = { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
+
+    // 🔒 S3: العلامة القانونية للمتصل — فشل القراءة يوقف العملية (500)
+    const brandsRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/brands?user_id=eq.${encodeURIComponent(userId)}&select=brand_name&limit=1`,
+      { headers: svcHeaders }
+    );
+    if (!brandsRes.ok) return res.status(500).json({ status: 'ERROR', message: 'تعذّر التحقق من العلامة (فشل استعلام)' });
+    const brandsRows = await brandsRes.json();
+    const callerBrand = (Array.isArray(brandsRows) && brandsRows.length > 0) ? brandsRows[0].brand_name : null;
+
+    let brandUserId = null;
+    let finalBrand = null;
+
+    if (isAdmin) {
+      if (brand_user_id) {
+        const tRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/brands?user_id=eq.${encodeURIComponent(brand_user_id)}&select=user_id,brand_name`,
+          { headers: svcHeaders }
+        );
+        if (!tRes.ok) return res.status(500).json({ status: 'ERROR', message: 'تعذّر التحقق من brand_user_id (فشل استعلام)' });
+        const tBrands = await tRes.json();
+        const tMatch = (tBrands || []).filter(b =>
+          (b.brand_name || '').toLowerCase() === brand.trim().toLowerCase()
+        );
+        if (tMatch.length === 1) { brandUserId = tMatch[0].user_id; finalBrand = tMatch[0].brand_name; }
+        else if (tMatch.length === 0) return res.status(400).json({ status: 'ERROR', message: 'brand_user_id لا يملك علامة مطابقة للاسم.' });
+        else return res.status(400).json({ status: 'ERROR', message: 'تطابق غير فريد لعلامة هذا المستخدم.' });
+      } else {
+        const allRes = await fetch(`${SUPABASE_URL}/rest/v1/brands?select=user_id,brand_name`, { headers: svcHeaders });
+        if (!allRes.ok) return res.status(500).json({ status: 'ERROR', message: 'تعذّر جلب العلامات (فشل استعلام)' });
+        const allBrands = await allRes.json();
+        const matches = (allBrands || []).filter(b =>
+          (b.brand_name || '').toLowerCase() === brand.trim().toLowerCase()
+        );
+        if (matches.length === 1) { brandUserId = matches[0].user_id; finalBrand = matches[0].brand_name; }
+        else if (matches.length === 0) { brandUserId = null; finalBrand = brand.trim(); }
+        else return res.status(400).json({ status: 'ERROR', message: 'اسم العلامة غير فريد؛ حدّد brand_user_id صراحةً.' });
+      }
+    } else {
+      if (!callerBrand) return res.status(403).json({ status: 'ERROR', message: 'لا تملك علامة تجارية مسجلة.' });
+      if (callerBrand.toLowerCase() !== brand.trim().toLowerCase()) {
+        return res.status(403).json({ status: 'ERROR', message: 'لا تملك صلاحية إنشاء دفعة لهذه العلامة.' });
+      }
+      brandUserId = userId;
+      finalBrand = callerBrand;
     }
 
-    // âœ… Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø¹Ø¯Ù… ÙˆØ¬ÙˆØ¯ Ø¯ÙØ¹Ø© Ø¨Ù†ÙØ³ Ø±Ù‚Ù… Ø§Ù„Ù„ÙˆØª
+    // ✅ التحقق من عدم وجود دفعة بنفس رقم اللوت
     const lotToCheck = lot?.trim();
     if (lotToCheck) {
       const checkRes = await fetch(
         `${SUPABASE_URL}/rest/v1/qr_codes?lot=ilike.${encodeURIComponent(lotToCheck)}&select=id&limit=1`,
-        {
-          headers: {
-            'apikey': SUPABASE_SERVICE_ROLE_KEY,
-            'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
-          }
-        }
+        { headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
       );
 
       if (checkRes.ok) {
@@ -206,43 +290,14 @@ async function handleCreate(req, res) {
         if (existing && existing.length > 0) {
           return res.status(400).json({
             status: 'ERROR',
-            message: `Ø±Ù‚Ù… Ø§Ù„Ø¯ÙØ¹Ø© "${lotToCheck}" Ù…Ø³ØªØ¹Ù…Ù„ Ø¨Ø§Ù„ÙØ¹Ù„. Ø§Ù„Ø±Ø¬Ø§Ø¡ Ø§Ø®ØªÙŠØ§Ø± Ø±Ù‚Ù… Ø¢Ø®Ø± Ø£Ùˆ Ø­Ø°Ù Ø§Ù„Ø¯ÙØ¹Ø© Ø§Ù„Ù‚Ø¯ÙŠÙ…Ø© Ø£ÙˆÙ„Ø§Ù‹.`
+            message: `رقم الدفعة "${lotToCheck}" مستعمل بالفعل. الرجاء اختيار رقم آخر أو حذف الدفعة القديمة أولاً.`
           });
         }
       }
     }
+
     const codes = [];
-    // âœ… Ø§Ù„Ø¨Ø­Ø« Ø¹Ù† user_id Ø§Ù„Ø®Ø§Øµ Ø¨Ø§Ù„Ù…Ø§Ø±ÙƒØ©
-    let brandUserId = null;
-    try {
-      const usersRes = await fetch(
-        `${SUPABASE_URL}/auth/v1/admin/users?per_page=1000`,
-        {
-          headers: {
-            'apikey': SUPABASE_SERVICE_ROLE_KEY,
-            'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
-          }
-        }
-      );
-      if (usersRes.ok) {
-        const usersData = await usersRes.json();
-        const users = usersData.users || [];
-        const matchedUser = users.find(u => 
-          (u.user_metadata?.brand_name || '').toLowerCase() === brand.trim().toLowerCase()
-        );
-        if (matchedUser) {
-          brandUserId = matchedUser.id;
-          console.log('âœ… Found brand user_id:', brandUserId, 'for brand:', brand.trim());
-        } else {
-          console.warn('âš ï¸ No user found for brand:', brand.trim());
-        }
-      }
-    } catch (e) {
-      console.warn('User lookup error:', e);
-    }
-
     const rows = [];
-
     const status = (initial_status === 'PENDING') ? 'PENDING' : 'UNUSED';
 
     for (let i = 0; i < qty; i++) {
@@ -253,8 +308,8 @@ async function handleCreate(req, res) {
         secret_code_hash: hashCode(code),
         secret_code_encrypted: encryptCode(code),
         secret_status: status,
-        brand: brand.trim(),
-        user_id: brandUserId, // âœ… Ø±Ø¨Ø· Ø§Ù„ÙƒÙˆØ¯ Ø¨Ø­Ø³Ø§Ø¨ Ø§Ù„Ù…Ø§Ø±ÙƒØ©
+        brand: finalBrand,
+        user_id: brandUserId,
         product_name: product_name?.trim() || null,
         reference: reference?.trim() || null,
         lot: lot?.trim() || null,
@@ -303,7 +358,7 @@ async function handleCreate(req, res) {
       inserted: inserted,
       codes: codes,
       lot: lot || null,
-      brand: brand.trim(),
+      brand: finalBrand,
       initial_status: status
     });
 
@@ -316,6 +371,7 @@ async function handleCreate(req, res) {
     });
   }
 }
+
 
 
 // ============================================================
@@ -337,36 +393,43 @@ async function handleAddCodes(req, res) {
       return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
     }
 
-    // 1) مصادقة المستخدم
     const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${access_token}` }
     });
     if (!userRes.ok) return res.status(401).json({ status: 'ERROR', message: 'Token invalide' });
     const userData = await userRes.json();
+    const userId = userData && userData.id;
     const userEmail = String(userData.email || '').toLowerCase();
-    const userBrand = String((userData.user_metadata && userData.user_metadata.brand_name) || '').trim().toLowerCase();
+    const svcHeaders = { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
 
-    // 2) جلب بيانات اللوت الحالي
-    const lotRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/qr_codes?lot=eq.${encodeURIComponent(lotTrim)}&select=brand,product_name,reference,manufacture_date,expiry_date,product_image,logo_url,instagram_url,facebook_url,tiktok_url,description,user_id&limit=1`,
-      { headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
-    );
-    if (!lotRes.ok) return res.status(500).json({ status: 'ERROR', message: 'تعذّر قراءة اللوت' });
-    const lotRows = await lotRes.json();
-    if (!Array.isArray(lotRows) || lotRows.length === 0) {
-      return res.status(404).json({ status: 'ERROR', message: `اللوت "${lotTrim}" غير موجود` });
+    // 🔒 S3: جلب كل سجلات اللوت (Pagination) — لا أول صف فقط
+    const all = await fetchAllLotRows(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, lotTrim,
+      'brand,product_name,reference,manufacture_date,expiry_date,product_image,logo_url,instagram_url,facebook_url,tiktok_url,description,user_id');
+    if (!all.ok) {
+      return res.status(all.kind === 'overflow' ? 409 : 500).json({
+        status: 'ERROR',
+        message: all.kind === 'overflow'
+          ? `اللوت أكبر من الحد المسموح للفحص (${all.limit} سجل)؛ لا يُسمح بإضافة أكواد على نتائج جزئية.`
+          : 'تعذّر قراءة اللوت (فشل استعلام)'
+      });
     }
-    const meta = lotRows[0];
-    const metaBrand = String(meta.brand || '').trim().toLowerCase();
+    const lotRows = all.rows;
+    if (lotRows.length === 0) return res.status(404).json({ status: 'ERROR', message: `اللوت "${lotTrim}" غير موجود` });
 
-    // 3) صلاحية: أدمن أو مالك العلامة
+    const ownerIds = [...new Set(lotRows.map(r => r.user_id).filter(Boolean))];
+    const hasNull = lotRows.some(r => !r.user_id);
+    if (ownerIds.length > 1 || (ownerIds.length === 1 && hasNull)) {
+      return res.status(409).json({ status: 'ERROR', message: 'اللوت يحتوي أكواداً بمالكين مختلفين أو غير معروفين؛ يرجى مراجعة الأدمن.' });
+    }
+    const lotOwnerId = ownerIds.length === 1 ? ownerIds[0] : null;
+    const meta = lotRows[0];
+
     const isAdmin = ADMIN_EMAILS.includes(userEmail);
-    const isOwner = userBrand !== '' && userBrand === metaBrand;
+    const isOwner = lotOwnerId && lotOwnerId === userId;
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ status: 'ERROR', message: 'لا تملك صلاحية الإضافة لهذه العلامة' });
     }
 
-    // 4) توليد الأكواد الجديدة (بنفس بيانات اللوت)
     const status = (initial_status === 'PENDING') ? 'PENDING' : 'UNUSED';
     const rows = [];
     const codes = [];
@@ -394,7 +457,6 @@ async function handleAddCodes(req, res) {
       });
     }
 
-    // 5) إدراج على دفعات
     const chunkSize = 500;
     let inserted = 0;
     for (let i = 0; i < rows.length; i += chunkSize) {
@@ -431,6 +493,7 @@ async function handleAddCodes(req, res) {
     return res.status(500).json({ status: 'ERROR', message: 'خطأ غير متوقع', detail: String(error).slice(0, 300) });
   }
 }
+
 
 // ============================================================
 // ACTION 2: PRINT â€” ÙÙƒ ØªØ´ÙÙŠØ± Ø¯ÙØ¹Ø© Ù„Ù„Ø·Ø¨Ø§Ø¹Ø©
