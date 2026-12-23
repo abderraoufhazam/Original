@@ -1289,17 +1289,15 @@ async function handleCounterfeitRiskOverview(req, res) {
     const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
     if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
     const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_get_counterfeit_risk_overview`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` },
-      body: '{}'
-    });
+    const [r, rr] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_get_counterfeit_risk_overview`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` }, body: '{}' }),
+      fetch(`${SUPABASE_URL}/rest/v1/admin_risk_reviews?select=risk_ref,decision,reason,notes,created_at,admin_user_id&order=created_at.desc&limit=500`, { headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` } }).catch(() => null)
+    ]);
     if (!r.ok) { console.error('risk-overview rpc failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Analyse indisponible' }); }
     const data = await r.json();
-    // S4-18.5: attach latest human review decision per risk_ref (admin only, read).
+    // S4-18.5: attach latest human review decision per risk_ref (admin only, read); fetched in parallel with RPC.
     try {
-      const rr = await fetch(`${SUPABASE_URL}/rest/v1/admin_risk_reviews?select=risk_ref,decision,reason,notes,created_at,admin_user_id&order=created_at.desc&limit=500`, { headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` } });
-      if (rr.ok) { const rev = await rr.json(); const map = {}; for (const x of rev) { if (!map[x.risk_ref]) map[x.risk_ref] = x; } data.top_risky = (data.top_risky || []).map(x => Object.assign({}, x, { review: map[x.risk_ref] || null })); }
+      if (rr && rr.ok) { const rev = await rr.json(); const map = {}; for (const x of rev) { if (!map[x.risk_ref]) map[x.risk_ref] = x; } data.top_risky = (data.top_risky || []).map(x => Object.assign({}, x, { review: map[x.risk_ref] || null })); }
     } catch (e) { console.warn('risk review merge failed:', e && e.message ? e.message : e); }
     return res.status(200).json(data);
   } catch (e) { console.error('handleCounterfeitRiskOverview error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
