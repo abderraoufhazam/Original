@@ -94,6 +94,7 @@ const PANEL_TITLES = {
   inventory: "المخزون",
 log: "السجل",
 risk: "Risk Dashboard",
+audit: "Audit Log",
   feedback: "آراء الزبائن",
   messages: "الرسائل",
   brands: "العلامات",
@@ -129,6 +130,7 @@ function showPanel(name) {
   if (name === "faq") loadFAQ();
 if (name === "fakes") loadFakes();
 if (name === "risk") loadRiskDashboard();
+if (name === "audit") loadAuditLog();
   if (name === "orders") loadOrders();
   if (name === "debts") loadDebts();
   if (name === "inventory") loadInventory();
@@ -529,9 +531,11 @@ window.markFakeReviewed = async function(id) {
 // S4-13: reports are never deleted. Archive keeps the historical row intact (only status changes).
 window.archiveFake = async function(id) {
 if (!confirm("Archiver ce signalement ? La donnée historique sera conservée.")) return;
-const { error } = await sb.from("fake_reports").update({ status: "ARCHIVED" }).eq("id", id);
-  if (error) { window.toast("Erreur : " + error.message, "error"); return; }
-  loadFakes();
+const { data: { session } } = await sb.auth.getSession(); if (!session) { window.toast("Session requise", "error"); return; }
+const res = await fetch("/api/batch-manager?action=archive-report", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ id }) });
+const d = await res.json().catch(() => ({}));
+if (!res.ok || d.status !== "OK") { window.toast("Erreur : " + (d.message || "archivage impossible"), "error"); return; }
+loadFakes();
 loadFakesBadge();
 };
 
@@ -558,14 +562,66 @@ async function loadRiskDashboard() {
       <div class="muted" style="font-size:12px;margin:6px 0;">Réf. ${escapeHtml(r.risk_ref || "—")} · ${escapeHtml((r.risk_reasons || []).join(", ") || "—")}</div>
       <div style="font-size:13px;">Vérifications: <b>${escapeHtml(String(r.verification_count ?? 0))}</b> · NOT_FOUND: <b>${escapeHtml(String(r.not_found_count ?? 0))}</b> · Rapports liés: <b>${escapeHtml(String(r.linked_report_count ?? 0))}</b></div>
       <div class="muted" style="font-size:11px;margin-top:4px;">${escapeHtml(r.last_verification_at || "")}</div>
-    </div>`).join("");
-    c.innerHTML = `<div class="stats-grid" style="margin-bottom:14px;">${cards}</div>
+</div>`).join("");
+const reviewForms = (d.top_risky || []).map(r => {
+  const ref = String(r.risk_ref || ""); const cur = r.review || {};
+  const opts = ["PENDING_REVIEW","UNDER_REVIEW","CONFIRMED_SUSPICIOUS","FALSE_POSITIVE","RESOLVED"].map(v => `<option value="${v}"${cur.decision === v ? " selected" : ""}>${v}</option>`).join("");
+  return `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
+    <div style="font-size:12px;margin-bottom:6px;"><strong>Réf. ${escapeHtml(ref)}</strong> · ${escapeHtml(r.brand || "—")} · ${escapeHtml(r.lot || "—")}</div>
+    <div class="muted" style="font-size:11px;margin-bottom:6px;">${cur.decision ? `Dernière revue: ${escapeHtml(cur.decision)} (${escapeHtml(cur.created_at || "")})` : "Aucune revue enregistrée"}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;">
+      <select id="rvDecision_${ref}" style="padding:8px;border-radius:8px;border:1px solid var(--border);">${opts}</select>
+      <input id="rvReason_${ref}" placeholder="Raison" value="${escapeHtml(cur.reason || "")}" style="padding:8px;border-radius:8px;border:1px solid var(--border);">
+      <input id="rvNotes_${ref}" placeholder="Notes" value="${escapeHtml(cur.notes || "")}" style="padding:8px;border-radius:8px;border:1px solid var(--border);">
+    </div>
+    <button onclick="saveRiskReview('${ref}')" class="btn btn-primary" style="margin-top:6px;font-size:12px;padding:6px 12px;">Enregistrer la revue</button>
+  </div>`;
+}).join("");
+c.innerHTML = `<div class="stats-grid" style="margin-bottom:14px;">${cards}</div>
       <p class="muted" style="font-size:12px;">${escapeHtml(d.disclaimer || "")}</p>
       <p style="font-size:13px;">Vérifications liées: <b>${escapeHtml(String(d.hashed_verification_logs ?? 0))}</b> · Codes répétés: <b>${escapeHtml(String(d.repeat_verification_codes ?? 0))}</b> · Codes avec rapport lié: <b>${escapeHtml(String(d.linked_report_codes ?? 0))}</b></p>
       <p class="muted" style="font-size:12px;">${escapeHtml(d.historical_note || "")} (${escapeHtml(String(d.historical_unlinked_logs ?? 0))} journaux historiques non liés)</p>
       <h3 style="font-size:15px;margin:18px 0 10px;">Cas à revoir (${escapeHtml(String((d.top_risky || []).length))})</h3>
-      ${rows || `<p class="muted">Aucun indicateur.</p>`}`;
+${rows || `<p class="muted">Aucun indicateur.</p>`}
+<h3 style="font-size:15px;margin:18px 0 10px;">Revue humaine (décision tracée)</h3>
+${reviewForms || `<p class="muted">Aucun cas à revoir.</p>`}`;
   } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Analyse indisponible")}</p>`; }
+}
+
+window.saveRiskReview = async function(ref) {
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { window.toast("Session requise", "error"); return; }
+    const decision = $("rvDecision_" + ref)?.value; const reason = $("rvReason_" + ref)?.value || ""; const notes = $("rvNotes_" + ref)?.value || "";
+    const res = await fetch("/api/batch-manager?action=risk-review", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ risk_ref: ref, decision, reason, notes }) });
+    const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") { window.toast("Erreur : " + (d.message || "enregistrement impossible"), "error"); return; }
+    window.toast("Revue enregistrée", "success"); loadRiskDashboard();
+  } catch (e) { window.toast("Erreur : " + (e.message || "inattendue"), "error"); }
+};
+
+// ============================================================
+// S4-18.2 — ADMIN AUDIT LOG (read-only, filters, pagination)
+// ============================================================
+let auditOffset = 0; const AUDIT_LIMIT = 50;
+async function loadAuditLog() {
+  const c = $("auditContent"); if (!c) return;
+  c.innerHTML = `<p class="muted">Chargement du journal...</p>`;
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const fromV = $("auditFrom")?.value || ""; const toV = $("auditTo")?.value || "";
+    const body = { limit: AUDIT_LIMIT, offset: auditOffset, action_filter: $("auditAction")?.value || "", admin: ($("auditAdmin")?.value || "").trim(), search: ($("auditSearch")?.value || "").trim(), from: fromV ? fromV + "T00:00:00" : "", to: toV ? toV + "T23:59:59.999" : "" };
+    const res = await fetch("/api/batch-manager?action=audit-log", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify(body) });
+    const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") throw new Error((d && d.message) || "Journal indisponible");
+    const rows = d.rows || [];
+    const html = rows.map(r => `<div style="padding:11px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>${escapeHtml(r.action || "")}</strong><span class="muted" style="font-size:11px;">${escapeHtml(r.created_at || "")}</span></div>
+      <div class="muted" style="font-size:12px;margin:4px 0;">Admin: ${escapeHtml(r.admin_user_id || "")} · API: ${escapeHtml(r.api_action || "")} · Cible: ${escapeHtml(r.target_type || "")} ${escapeHtml(r.target_id || "")} · Résultat: ${escapeHtml(r.result || "")}</div>
+      <div class="muted" style="font-size:11px;">Source: ${escapeHtml(r.source || "")} · IP: ${escapeHtml(r.ip || "—")}</div>
+      <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;">Détails</summary><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0 0;">${escapeHtml(JSON.stringify(r.detail || {}, null, 1))}</pre></details>
+    </div>`).join("");
+    c.innerHTML = `<p class="muted" style="font-size:12px;">${escapeHtml(String(d.total ?? 0))} événement(s)</p>${html || `<p class="muted">Aucun événement.</p>`}`;
+    const page = Math.floor(auditOffset / AUDIT_LIMIT) + 1; const pages = Math.max(1, Math.ceil((d.total || 0) / AUDIT_LIMIT)); if ($("auditPageInfo")) $("auditPageInfo").textContent = `Page ${page} / ${pages}`;
+    if ($("auditPrevBtn")) $("auditPrevBtn").disabled = auditOffset <= 0; if ($("auditNextBtn")) $("auditNextBtn").disabled = auditOffset + AUDIT_LIMIT >= (d.total || 0);
+  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Journal indisponible")}</p>`; }
 }
 
 // ============================================================
@@ -1264,7 +1320,8 @@ async function refresh() {
   }, 1500);
   const url = location.origin + "/verify"; const pu = $("publicUrl"); if (pu) pu.textContent = url;
   const qr = $("qr"); if (qr && qr.innerHTML.trim() === "") new QRCode(qr, { text: url, width: 180, height: 180 });
-  loadStats(); loadLog(); loadFeedback(); loadCharts(); loadMessagesBadge(); loadFakesBadge();
+loadStats(); loadLog(); loadFeedback(); loadCharts(); loadMessagesBadge(); loadFakesBadge();
+try { if (sessionStorage.getItem("ordiz_audit_login") !== session.user.id) { await fetch("/api/batch-manager?action=audit-event", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ event: "login" }) }); sessionStorage.setItem("ordiz_audit_login", session.user.id); } } catch (e) { console.warn("audit login event failed", e && e.message ? e.message : e); }
 }
 
 refresh();
@@ -1286,7 +1343,11 @@ if (_lfb) _lfb.addEventListener("submit", async (e) => {
 });
 
 const _lb = $("logoutBtn");
-if (_lb) _lb.onclick = async () => { await sb.auth.signOut(); location.reload(); };
+if (_lb) _lb.onclick = async () => {
+  try { const { data: { session } } = await sb.auth.getSession(); if (session) { await fetch("/api/batch-manager?action=audit-event", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ event: "logout" }) }); } } catch (e) {}
+  try { sessionStorage.removeItem("ordiz_audit_login"); } catch (e) {}
+  await sb.auth.signOut(); location.reload();
+};
 
 const _rlb = $("refreshLogBtn"); if (_rlb) _rlb.onclick = () => loadLog();
 const _rfb = $("refreshFeedbackBtn"); if (_rfb) _rfb.onclick = () => loadFeedback();
@@ -1294,6 +1355,10 @@ const _rbb = $("refreshBrandsBtn"); if (_rbb) _rbb.onclick = () => loadBrands();
 const _rvb = $("refreshVisitorsBtn"); if (_rvb) _rvb.onclick = () => loadVisitors();
 const _rfb2 = $("refreshFakesBtn"); if (_rfb2) _rfb2.onclick = () => { loadFakes(); loadFakesBadge(); };
 const _rrb = $("refreshRiskBtn"); if (_rrb) _rrb.onclick = () => loadRiskDashboard();
+const _asb = $("auditSearchBtn"); if (_asb) _asb.onclick = () => { auditOffset = 0; loadAuditLog(); };
+const _arb = $("auditRefreshBtn"); if (_arb) _arb.onclick = () => { auditOffset = 0; loadAuditLog(); };
+const _apb = $("auditPrevBtn"); if (_apb) _apb.onclick = () => { auditOffset = Math.max(0, auditOffset - AUDIT_LIMIT); loadAuditLog(); };
+const _anb = $("auditNextBtn"); if (_anb) _anb.onclick = () => { auditOffset += AUDIT_LIMIT; loadAuditLog(); };
 const _rfaq = $("refreshFaqBtn"); if (_rfaq) _rfaq.onclick = () => loadFAQ();
 const _rob = $("refreshOrdersBtn"); if (_rob) _rob.onclick = () => loadOrders();
 const _rdebts = $("refreshDebtsBtn"); if (_rdebts) _rdebts.onclick = () => loadDebts();

@@ -947,6 +947,7 @@ html.dark .card {
         <button class="nav-item" data-panel="unassigned"><span class="nav-icon">📥</span><span>بلاغات غير موجهة</span><span class="nav-badge hidden" id="unassignedBadge">0</span></button>
         <button class="nav-item" data-panel="fakes"><span class="nav-icon">🚨</span><span>التقليد</span><span class="nav-badge hidden" id="fakesBadge">0</span></button>
 <button class="nav-item" data-panel="risk"><span class="nav-icon">🛡️</span><span>Risk Dashboard</span></button>
+<button class="nav-item" data-panel="audit"><span class="nav-icon">🧾</span><span>Audit Log</span></button>
 <button class="nav-item" data-panel="log"><span class="nav-icon">📜</span><span>السجل</span></button>
         <a href="/brand-map" class="nav-item"><span class="nav-icon">🗺️</span><span>خريطة الجزائر</span></a>
       </div>
@@ -1406,6 +1407,31 @@ html.dark .card {
         <div id="unassignedList"></div>
       </section>
       
+<!-- ADMIN AUDIT LOG -->
+<section class="panel" id="panel-audit">
+<div class="panel-header">
+<h1 class="panel-title"><span class="panel-title-icon">🧾</span><span>Admin Audit Log</span></h1>
+<p class="panel-sub">Journal des opérations d'administration — lecture seule, sans secrets ni codes bruts.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px;">
+<input id="auditSearch" placeholder="Recherche (action, cible)" style="padding:10px;border-radius:10px;border:1px solid var(--border);">
+<select id="auditAction" style="padding:10px;border-radius:10px;border:1px solid var(--border);"><option value="">Toutes les actions</option><option>auth.login</option><option>auth.logout</option><option>lot.create</option><option>lot.add_codes</option><option>codes.print</option><option>codes.export</option><option>report.archive</option><option>risk.review</option></select>
+<input id="auditAdmin" placeholder="Admin UUID" style="padding:10px;border-radius:10px;border:1px solid var(--border);">
+<input id="auditFrom" type="date" style="padding:10px;border-radius:10px;border:1px solid var(--border);">
+<input id="auditTo" type="date" style="padding:10px;border-radius:10px;border:1px solid var(--border);">
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+<button id="auditSearchBtn" class="btn btn-primary" style="flex:1;">Rechercher</button>
+<button id="auditRefreshBtn" class="btn btn-ghost" style="flex:1;">Actualiser</button>
+</div>
+<div id="auditContent"><p class="muted">Chargement...</p></div>
+<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;">
+<button id="auditPrevBtn" class="btn btn-ghost">Précédent</button>
+<span id="auditPageInfo" class="muted" style="font-size:12px;"></span>
+<button id="auditNextBtn" class="btn btn-ghost">Suivant</button>
+</div>
+</section>
+
 <!-- RISK DASHBOARD -->
 <section class="panel" id="panel-risk">
 <div class="panel-header">

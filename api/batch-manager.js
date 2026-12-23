@@ -72,6 +72,10 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 if (action === 'add-codes') return handleAddCodes(req, res);
 if (action === 'risk-overview') return handleCounterfeitRiskOverview(req, res);
 if (action === 'brand-risk') return handleBrandRiskSummary(req, res);
+if (action === 'archive-report') return handleArchiveReport(req, res);
+if (action === 'risk-review') return handleRecordRiskReview(req, res);
+if (action === 'audit-log') return handleAdminAuditLog(req, res);
+if (action === 'audit-event') return handleAdminAuditEvent(req, res);
 
   return res.status(400).json({
     status: 'ERROR',
@@ -357,12 +361,13 @@ async function handleCreate(req, res) {
           inserted: inserted
         });
       }
-      inserted += chunk.length;
-    }
+inserted += chunk.length;
+}
 
-    return res.status(200).json({
-      status: 'OK',
-      inserted: inserted,
+await auditReq(req, 'lot.create', { target_type: 'lot', target_id: lot || null, detail: { inserted, brand: finalBrand || null, initial_status: status } });
+return res.status(200).json({
+status: 'OK',
+inserted: inserted,
       codes: codes,
       lot: lot || null,
       brand: finalBrand,
@@ -483,12 +488,13 @@ async function handleAddCodes(req, res) {
         console.error('add-codes insert error:', err);
         return res.status(500).json({ status: 'ERROR', message: 'خطأ في الإدراج', detail: err.slice(0, 300), inserted });
       }
-      inserted += chunk.length;
-    }
+inserted += chunk.length;
+}
 
-    return res.status(200).json({
-      status: 'OK',
-      inserted,
+await auditReq(req, 'lot.add_codes', { target_type: 'lot', target_id: lotTrim || null, detail: { inserted, brand: meta.brand || null, initial_status: status } });
+return res.status(200).json({
+status: 'OK',
+inserted,
       added: inserted,
       codes,
       lot: lotTrim,
@@ -678,11 +684,12 @@ async function handlePrint(req, res) {
       })
     }).catch(err => console.error('Log error:', err));
 
-    const first = rows[0];
+const first = rows[0];
 
-    return res.status(200).json({
-      status: 'OK',
-      lot: lot.trim(),
+await auditReq(req, 'codes.print', { target_type: 'lot', target_id: lot.trim(), detail: { count: codes.length } });
+return res.status(200).json({
+status: 'OK',
+lot: lot.trim(),
       brand: first.brand || 'MARQUE',
       product_name: first.product_name || null,
       reference: first.reference || null,
@@ -867,12 +874,13 @@ async function handleExportCodes(req, res) {
       const copy = Object.assign({}, r);
       delete copy.secret_code_encrypted;
       copy.secret_code = plain;
-      return copy;
-    });
+  return copy;
+});
 
-    return res.status(200).json({
-      status: 'OK',
-      count: outRows.length,
+await auditReq(req, 'codes.export', { target_type: 'export', target_id: null, detail: { rows: outRows.length, truncated: outRows.length >= limit, filters_present: !!(req.body && (req.body.q || req.body.status || req.body.dateFrom || req.body.dateTo)) } });
+return res.status(200).json({
+status: 'OK',
+count: outRows.length,
       truncated: outRows.length >= limit,
       rows: outRows
     });
@@ -1184,6 +1192,94 @@ async function handleWilayaStats(req, res) {
 // ============================================================
 // ACTION: REPORTS â€” Ø¨Ù„Ø§ØºØ§Øª ÙˆÙ„Ø§ÙŠØ© Ù…Ø­Ø¯Ø¯Ø©
 // ============================================================
+// S4-18.2 — write an admin audit row (service-role insert; never secrets/raw codes/tokens).
+async function auditReq(req, action, opts = {}) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return;
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok || !auth.user?.id) return;
+    const h = req.headers || {};
+    const ip = String(h['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 80) || null;
+    const ua = String(h['user-agent'] || '').slice(0, 300) || null;
+    const body = { admin_user_id: auth.user.id, action, api_action: opts.api_action || action, target_type: opts.target_type || null, target_id: opts.target_id == null ? null : String(opts.target_id).slice(0, 200), result: opts.result || 'SUCCESS', ip, user_agent: ua, source: 'api', detail: opts.detail || {} };
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify(body) });
+    if (!r.ok) console.error('audit insert failed:', r.status);
+  } catch (e) { console.error('auditReq error:', e && e.message ? e.message : e); }
+}
+
+async function handleArchiveReport(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const rawId = (req.body && req.body.id != null) ? req.body.id : (req.query && req.query.id);
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) return res.status(400).json({ status: 'ERROR', message: 'Identifiant invalide' });
+    const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+    // Archive only: UPDATE status; never DELETE. Historical row and its contents stay intact.
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/fake_reports?id=eq.${id}`, { method: 'PATCH', headers: svc, body: JSON.stringify({ status: 'ARCHIVED' }) });
+    if (!r.ok) { console.error('archive-report failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Archivage impossible' }); }
+    const rows = await r.json().catch(() => []);
+    if (!Array.isArray(rows) || rows.length !== 1 || rows[0].status !== 'ARCHIVED') return res.status(404).json({ status: 'ERROR', message: 'Signalement introuvable' });
+    await auditReq(req, 'report.archive', { target_type: 'fake_report', target_id: id, detail: { status: 'ARCHIVED' } });
+    return res.status(200).json({ status: 'OK', id, report_status: 'ARCHIVED' });
+  } catch (e) { console.error('handleArchiveReport error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleRecordRiskReview(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    const b = req.body || {};
+    const allowed = ['PENDING_REVIEW', 'UNDER_REVIEW', 'CONFIRMED_SUSPICIOUS', 'FALSE_POSITIVE', 'RESOLVED'];
+    if (!b.risk_ref || !/^[0-9a-f]{8,64}$/.test(String(b.risk_ref)) || !allowed.includes(String(b.decision))) return res.status(400).json({ status: 'ERROR', message: 'Paramètres invalides' });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_record_risk_review`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ p_risk_ref: String(b.risk_ref), p_decision: String(b.decision), p_reason: String(b.reason || '').slice(0, 500), p_notes: String(b.notes || '').slice(0, 2000) }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.status !== 'OK') return res.status(502).json({ status: 'ERROR', message: 'Enregistrement impossible' });
+    await auditReq(req, 'risk.review', { target_type: 'risk_case', target_id: String(b.risk_ref), detail: { decision: String(b.decision), has_reason: !!b.reason, has_notes: !!b.notes } });
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleRecordRiskReview error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleAdminAuditLog(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    const b = Object.assign({}, req.query || {}, req.body || {});
+    const iso = (v) => { if (!v) return null; const d = new Date(String(v)); return isNaN(d.getTime()) ? null : d.toISOString(); };
+    const payload = { p_limit: Math.min(Math.max(Number(b.limit) || 50, 1), 200), p_offset: Math.max(Number(b.offset) || 0, 0), p_action: b.action_filter ? String(b.action_filter) : null, p_admin: b.admin ? String(b.admin) : null, p_from: iso(b.from), p_to: iso(b.to), p_search: b.search ? String(b.search).slice(0, 100) : null };
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_get_audit_log`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` }, body: JSON.stringify(payload) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.status !== 'OK') return res.status(502).json({ status: 'ERROR', message: 'Journal indisponible' });
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleAdminAuditLog error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleAdminAuditEvent(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const ev = String((req.body && req.body.event) || '');
+    if (!['login', 'logout'].includes(ev)) return res.status(400).json({ status: 'ERROR', message: 'Événement invalide' });
+    const h = req.headers || {}; const ip = String(h['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 80) || null; const ua = String(h['user-agent'] || '').slice(0, 300) || null;
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: auth.user.id, action: ev === 'login' ? 'auth.login' : 'auth.logout', api_action: 'audit-event', target_type: 'admin', target_id: auth.user.id, result: 'SUCCESS', ip, user_agent: ua, source: 'browser', detail: { event: ev } }) });
+    if (!r.ok) { console.error('audit event failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Journal indisponible' }); }
+    return res.status(200).json({ status: 'OK' });
+  } catch (e) { console.error('handleAdminAuditEvent error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
 async function handleCounterfeitRiskOverview(req, res) {
   try {
     const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -1200,6 +1296,11 @@ async function handleCounterfeitRiskOverview(req, res) {
     });
     if (!r.ok) { console.error('risk-overview rpc failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Analyse indisponible' }); }
     const data = await r.json();
+    // S4-18.5: attach latest human review decision per risk_ref (admin only, read).
+    try {
+      const rr = await fetch(`${SUPABASE_URL}/rest/v1/admin_risk_reviews?select=risk_ref,decision,reason,notes,created_at,admin_user_id&order=created_at.desc&limit=500`, { headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` } });
+      if (rr.ok) { const rev = await rr.json(); const map = {}; for (const x of rev) { if (!map[x.risk_ref]) map[x.risk_ref] = x; } data.top_risky = (data.top_risky || []).map(x => Object.assign({}, x, { review: map[x.risk_ref] || null })); }
+    } catch (e) { console.warn('risk review merge failed:', e && e.message ? e.message : e); }
     return res.status(200).json(data);
   } catch (e) { console.error('handleCounterfeitRiskOverview error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
 }
