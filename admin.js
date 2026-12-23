@@ -94,6 +94,7 @@ const PANEL_TITLES = {
   inventory: "المخزون",
 log: "السجل",
 risk: "Risk Dashboard",
+riskalerts: "Risk Alerts",
 audit: "Audit Log",
   feedback: "آراء الزبائن",
   messages: "الرسائل",
@@ -130,6 +131,7 @@ function showPanel(name) {
   if (name === "faq") loadFAQ();
 if (name === "fakes") loadFakes();
 if (name === "risk") loadRiskDashboard();
+if (name === "riskalerts") loadRiskAlerts();
 if (name === "audit") loadAuditLog();
   if (name === "orders") loadOrders();
   if (name === "debts") loadDebts();
@@ -595,6 +597,39 @@ window.saveRiskReview = async function(ref) {
     const res = await fetch("/api/batch-manager?action=risk-review", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ risk_ref: ref, decision, reason, notes }) });
     const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") { window.toast("Erreur : " + (d.message || "enregistrement impossible"), "error"); return; }
     window.toast("Revue enregistrée", "success"); loadRiskDashboard();
+  } catch (e) { window.toast("Erreur : " + (e.message || "inattendue"), "error"); }
+};
+
+// ============================================================
+// S4-19 — RISK ALERTS (read + mark read; no auto-disable)
+// ============================================================
+async function loadRiskAlerts() {
+  const c = $("riskAlertContent"); if (!c) return;
+  c.innerHTML = `<p class="muted">Chargement des alertes...</p>`;
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const body = { limit: 200, offset: 0, status: $("riskAlertStatus")?.value || "", level: $("riskAlertLevel")?.value || "", search: ($("riskAlertSearch")?.value || "").trim() };
+    const res = await fetch("/api/batch-manager?action=risk-alerts", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify(body) });
+    const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") throw new Error((d && d.message) || "Alertes indisponibles");
+    const rows = d.rows || [];
+    const badge = (lvl) => lvl === "HIGH" ? "btn-danger" : (lvl === "MEDIUM" ? "btn-ghost" : "btn-primary");
+    const html = rows.map(r => `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><strong>${escapeHtml(r.title || "Alerte")}</strong><span style="display:flex;gap:6px;align-items:center;"><span class="btn ${badge(r.risk_level)}" style="pointer-events:none;padding:4px 10px;font-size:12px;">${escapeHtml(r.risk_level || "LOW")}</span><span class="muted" style="font-size:11px;">${escapeHtml(r.status || "UNREAD")}</span></span></div>
+      <div class="muted" style="font-size:12px;margin:6px 0;">Réf. ${escapeHtml(r.risk_ref || "")} · ${escapeHtml(r.brand || "—")} · ${escapeHtml(r.lot || "—")} · ${escapeHtml((r.reason_codes || []).join(", ") || "—")}</div>
+      <div style="font-size:13px;">Vérifs: <b>${escapeHtml(String(r.verification_count ?? 0))}</b> · NOT_FOUND: <b>${escapeHtml(String(r.not_found_count ?? 0))}</b> · Villes: <b>${escapeHtml(String(r.distinct_cities ?? 0))}</b> · Rapports liés: <b>${escapeHtml(String(r.linked_report_count ?? 0))}</b></div>
+      ${r.review ? `<div class="muted" style="font-size:12px;margin-top:4px;">Revue: ${escapeHtml(r.review.decision || "")} (${escapeHtml(r.review.created_at || "")})</div>` : ""}
+      ${r.status === "UNREAD" ? `<button onclick="markRiskAlertRead(${r.id})" class="btn btn-ghost" style="margin-top:6px;font-size:12px;padding:5px 10px;">Marquer lue</button>` : ""}
+    </div>`).join("");
+    c.innerHTML = `<p class="muted" style="font-size:12px;">${escapeHtml(String(d.total ?? 0))} alerte(s)</p>${html || `<p class="muted">Aucune alerte.</p>`}`;
+  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Alertes indisponibles")}</p>`; }
+}
+
+window.markRiskAlertRead = async function(id) {
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { window.toast("Session requise", "error"); return; }
+    const res = await fetch("/api/batch-manager?action=risk-alert-read", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ id }) });
+    const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") { window.toast("Erreur : " + (d.message || "mise à jour impossible"), "error"); return; }
+    loadRiskAlerts();
   } catch (e) { window.toast("Erreur : " + (e.message || "inattendue"), "error"); }
 };
 
@@ -1355,6 +1390,11 @@ const _rbb = $("refreshBrandsBtn"); if (_rbb) _rbb.onclick = () => loadBrands();
 const _rvb = $("refreshVisitorsBtn"); if (_rvb) _rvb.onclick = () => loadVisitors();
 const _rfb2 = $("refreshFakesBtn"); if (_rfb2) _rfb2.onclick = () => { loadFakes(); loadFakesBadge(); };
 const _rrb = $("refreshRiskBtn"); if (_rrb) _rrb.onclick = () => loadRiskDashboard();
+const _rarb = $("riskAlertRefreshBtn"); if (_rarb) _rarb.onclick = () => loadRiskAlerts();
+const _ragb = $("riskAlertGenerateBtn"); if (_ragb) _ragb.onclick = async () => { try { const { data: { session } } = await sb.auth.getSession(); if (!session) { window.toast("Session requise", "error"); return; } const res = await fetch("/api/batch-manager?action=risk-alerts-refresh", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: "{}" }); const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") { window.toast("Erreur : " + (d.message || "régénération impossible"), "error"); return; } window.toast("Alertes actualisées", "success"); loadRiskAlerts(); } catch (e) { window.toast("Erreur : " + (e.message || "inattendue"), "error"); } };
+const _ral = $("riskAlertLevel"); if (_ral) _ral.onchange = () => loadRiskAlerts();
+const _ras = $("riskAlertStatus"); if (_ras) _ras.onchange = () => loadRiskAlerts();
+const _rax = $("riskAlertSearch"); if (_rax) _rax.oninput = () => loadRiskAlerts();
 const _asb = $("auditSearchBtn"); if (_asb) _asb.onclick = () => { auditOffset = 0; loadAuditLog(); };
 const _arb = $("auditRefreshBtn"); if (_arb) _arb.onclick = () => { auditOffset = 0; loadAuditLog(); };
 const _apb = $("auditPrevBtn"); if (_apb) _apb.onclick = () => { auditOffset = Math.max(0, auditOffset - AUDIT_LIMIT); loadAuditLog(); };

@@ -76,6 +76,9 @@ if (action === 'archive-report') return handleArchiveReport(req, res);
 if (action === 'risk-review') return handleRecordRiskReview(req, res);
 if (action === 'audit-log') return handleAdminAuditLog(req, res);
 if (action === 'audit-event') return handleAdminAuditEvent(req, res);
+if (action === 'risk-alerts') return handleRiskAlerts(req, res);
+if (action === 'risk-alert-read') return handleRiskAlertRead(req, res);
+if (action === 'risk-alerts-refresh') return handleRiskAlertsRefresh(req, res);
 
   return res.status(400).json({
     status: 'ERROR',
@@ -178,6 +181,7 @@ async function handleUpdateLot(req, res) {
       return res.status(500).json({ status: 'ERROR', message: 'فشل تحديث الدفعة', detail: errText.slice(0, 200) });
     }
 
+    await auditReq(req, 'lot.update', { target_type: 'lot', target_id: (req.body && (req.body.lot || req.body.original_lot || req.body.old_lot)) || null, detail: { fields: Object.keys(req.body || {}).filter(k => !/token|secret|code/i.test(k)).slice(0, 20) } });
     return res.status(200).json({ status: 'OK', message: 'تم تحديث معلومات الدفعة.' });
   } catch (e) {
     console.error('handleUpdateLot error:', e);
@@ -729,11 +733,11 @@ const EXPORT_COLUMNS = [
 
 // ØªÙ†Ø¸ÙŠÙ Ù†Øµ Ø§Ù„Ø¨Ø­Ø« Ù…Ù† Ù…Ø­Ø§Ø±Ù ØªÙÙØ³Ø¯ ØµÙŠØ§ØºØ© ÙÙ„ØªØ± PostgREST (or=(...) )
 function sanitizeExportTerm(value) {
-  return String(value || '')
-    .replace(/[,()*"\\]/g, ' ')
-    .replace(/%/g, '')
-    .trim()
-    .slice(0, 100);
+return String(value || '')
+.replace(/[^\p{L}\p{N}\s._-]/gu, ' ')
+.replace(/\s+/g, ' ')
+.trim()
+.slice(0, 100);
 }
 
 // ÙŠØªØ­Ù‚Ù‚ Ø£Ù† ØµØ§Ø­Ø¨ Ø§Ù„ØªÙˆÙƒÙ† Ø£Ø¯Ù…Ù† ÙØ¹Ù„Ø§Ù‹
@@ -1278,6 +1282,57 @@ async function handleAdminAuditEvent(req, res) {
     if (!r.ok) { console.error('audit event failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Journal indisponible' }); }
     return res.status(200).json({ status: 'OK' });
   } catch (e) { console.error('handleAdminAuditEvent error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleRiskAlerts(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    const b = Object.assign({}, req.query || {}, req.body || {});
+    const payload = { p_limit: Math.min(Math.max(Number(b.limit) || 50, 1), 200), p_offset: Math.max(Number(b.offset) || 0, 0), p_status: b.status ? String(b.status) : null, p_level: b.level ? String(b.level) : null, p_search: b.search ? String(b.search).slice(0, 100) : null };
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_risk_alerts`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` }, body: JSON.stringify(payload) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.status !== 'OK') return res.status(502).json({ status: 'ERROR', message: 'Alertes indisponibles' });
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleRiskAlerts error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleRiskAlertRead(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    const id = Number((req.body && req.body.id != null) ? req.body.id : (req.query && req.query.id));
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) return res.status(400).json({ status: 'ERROR', message: 'Identifiant invalide' });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/mark_risk_alert_read`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ p_id: id }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.status !== 'OK') return res.status(502).json({ status: 'ERROR', message: 'Mise à jour impossible' });
+    await auditReq(req, 'risk.alert.read', { target_type: 'risk_alert', target_id: id, detail: { status: 'READ' } });
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleRiskAlertRead error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleRiskAlertsRefresh(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/refresh_risk_alerts`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` }, body: '{}' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.status !== 'OK') return res.status(502).json({ status: 'ERROR', message: 'Actualisation impossible' });
+    await auditReq(req, 'risk.alerts.refresh', { target_type: 'risk_alerts', target_id: null, detail: { created: data.created, unread_high: data.unread_high, unread_medium: data.unread_medium } });
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleRiskAlertsRefresh error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
 }
 
 async function handleCounterfeitRiskOverview(req, res) {

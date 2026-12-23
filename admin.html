@@ -947,6 +947,7 @@ html.dark .card {
         <button class="nav-item" data-panel="unassigned"><span class="nav-icon">📥</span><span>بلاغات غير موجهة</span><span class="nav-badge hidden" id="unassignedBadge">0</span></button>
         <button class="nav-item" data-panel="fakes"><span class="nav-icon">🚨</span><span>التقليد</span><span class="nav-badge hidden" id="fakesBadge">0</span></button>
 <button class="nav-item" data-panel="risk"><span class="nav-icon">🛡️</span><span>Risk Dashboard</span></button>
+<button class="nav-item" data-panel="riskalerts"><span class="nav-icon">🔔</span><span>Risk Alerts</span></button>
 <button class="nav-item" data-panel="audit"><span class="nav-icon">🧾</span><span>Audit Log</span></button>
 <button class="nav-item" data-panel="log"><span class="nav-icon">📜</span><span>السجل</span></button>
         <a href="/brand-map" class="nav-item"><span class="nav-icon">🗺️</span><span>خريطة الجزائر</span></a>
@@ -1407,6 +1408,24 @@ html.dark .card {
         <div id="unassignedList"></div>
       </section>
       
+<!-- RISK ALERTS -->
+<section class="panel" id="panel-riskalerts">
+<div class="panel-header">
+<h1 class="panel-title"><span class="panel-title-icon">🔔</span><span>Risk Alerts</span></h1>
+<p class="panel-sub">Alertes heuristiques (HIGH/MEDIUM/LOW) — revue humaine requise; aucune action automatique sur les codes/LOT.</p>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+<select id="riskAlertLevel" style="padding:9px;border-radius:10px;border:1px solid var(--border);"><option value="">Tous les niveaux</option><option value="HIGH">HIGH</option><option value="MEDIUM">MEDIUM</option><option value="LOW">LOW</option></select>
+<select id="riskAlertStatus" style="padding:9px;border-radius:10px;border:1px solid var(--border);"><option value="">Tous statuts</option><option value="UNREAD">UNREAD</option><option value="READ">READ</option></select>
+<input id="riskAlertSearch" placeholder="Recherche (brand, lot)" style="padding:9px;border-radius:10px;border:1px solid var(--border);min-width:180px;">
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+<button id="riskAlertRefreshBtn" class="btn btn-primary" style="flex:1;">Actualiser</button>
+<button id="riskAlertGenerateBtn" class="btn btn-ghost" style="flex:1;">Régénérer les alertes</button>
+</div>
+<div id="riskAlertContent"><p class="muted">Chargement...</p></div>
+</section>
+
 <!-- ADMIN AUDIT LOG -->
 <section class="panel" id="panel-audit">
 <div class="panel-header">
