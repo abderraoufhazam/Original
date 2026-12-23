@@ -92,7 +92,8 @@ const PANEL_TITLES = {
   orders: "الطلبات",
   debts: "الديون",
   inventory: "المخزون",
-  log: "السجل",
+log: "السجل",
+risk: "Risk Dashboard",
   feedback: "آراء الزبائن",
   messages: "الرسائل",
   brands: "العلامات",
@@ -126,7 +127,8 @@ function showPanel(name) {
   if (name === "visitors") loadVisitors();
   if (name === "adv-search") loadAdvancedSearch();
   if (name === "faq") loadFAQ();
-  if (name === "fakes") loadFakes();
+if (name === "fakes") loadFakes();
+if (name === "risk") loadRiskDashboard();
   if (name === "orders") loadOrders();
   if (name === "debts") loadDebts();
   if (name === "inventory") loadInventory();
@@ -530,8 +532,41 @@ if (!confirm("Archiver ce signalement ? La donnée historique sera conservée.")
 const { error } = await sb.from("fake_reports").update({ status: "ARCHIVED" }).eq("id", id);
   if (error) { window.toast("Erreur : " + error.message, "error"); return; }
   loadFakes();
-  loadFakesBadge();
+loadFakesBadge();
 };
+
+// ============================================================
+// S4-16 — RISK DASHBOARD (read-only heuristics; human review)
+// ============================================================
+function riskBadge(level) {
+  const cls = level === "HIGH" ? "btn-danger" : (level === "MEDIUM" ? "btn-ghost" : "btn-primary");
+  return `<span class="btn ${cls}" style="pointer-events:none;padding:4px 10px;font-size:12px;">${escapeHtml(level || "LOW")}</span>`;
+}
+async function loadRiskDashboard() {
+  const c = $("riskContent"); if (!c) return;
+  c.innerHTML = `<p class="muted">Chargement des indicateurs...</p>`;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const res = await fetch("/api/batch-manager?action=risk-overview", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: "{}" });
+    const d = await res.json();
+    if (!res.ok || d.status !== "OK") throw new Error((d && d.message) || "Analyse indisponible");
+    const rc = d.risk_counts || {};
+    const cards = ["HIGH", "MEDIUM", "LOW"].map(k => `<div class="stat-card" style="padding:16px;border-radius:14px;background:var(--bg-secondary);"><div style="font-size:26px;font-weight:900;">${escapeHtml(String(rc[k] || 0))}</div><div class="muted">${escapeHtml(k)}</div></div>`).join("");
+    const rows = (d.top_risky || []).map(r => `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><strong>${escapeHtml(r.brand || "—")} · ${escapeHtml(r.lot || "—")}</strong>${riskBadge(r.risk_level)}</div>
+      <div class="muted" style="font-size:12px;margin:6px 0;">Réf. ${escapeHtml(r.risk_ref || "—")} · ${escapeHtml((r.risk_reasons || []).join(", ") || "—")}</div>
+      <div style="font-size:13px;">Vérifications: <b>${escapeHtml(String(r.verification_count ?? 0))}</b> · NOT_FOUND: <b>${escapeHtml(String(r.not_found_count ?? 0))}</b> · Rapports liés: <b>${escapeHtml(String(r.linked_report_count ?? 0))}</b></div>
+      <div class="muted" style="font-size:11px;margin-top:4px;">${escapeHtml(r.last_verification_at || "")}</div>
+    </div>`).join("");
+    c.innerHTML = `<div class="stats-grid" style="margin-bottom:14px;">${cards}</div>
+      <p class="muted" style="font-size:12px;">${escapeHtml(d.disclaimer || "")}</p>
+      <p style="font-size:13px;">Vérifications liées: <b>${escapeHtml(String(d.hashed_verification_logs ?? 0))}</b> · Codes répétés: <b>${escapeHtml(String(d.repeat_verification_codes ?? 0))}</b> · Codes avec rapport lié: <b>${escapeHtml(String(d.linked_report_codes ?? 0))}</b></p>
+      <p class="muted" style="font-size:12px;">${escapeHtml(d.historical_note || "")} (${escapeHtml(String(d.historical_unlinked_logs ?? 0))} journaux historiques non liés)</p>
+      <h3 style="font-size:15px;margin:18px 0 10px;">Cas à revoir (${escapeHtml(String((d.top_risky || []).length))})</h3>
+      ${rows || `<p class="muted">Aucun indicateur.</p>`}`;
+  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Analyse indisponible")}</p>`; }
+}
 
 // ============================================================
 // FAQ
@@ -1258,6 +1293,7 @@ const _rfb = $("refreshFeedbackBtn"); if (_rfb) _rfb.onclick = () => loadFeedbac
 const _rbb = $("refreshBrandsBtn"); if (_rbb) _rbb.onclick = () => loadBrands();
 const _rvb = $("refreshVisitorsBtn"); if (_rvb) _rvb.onclick = () => loadVisitors();
 const _rfb2 = $("refreshFakesBtn"); if (_rfb2) _rfb2.onclick = () => { loadFakes(); loadFakesBadge(); };
+const _rrb = $("refreshRiskBtn"); if (_rrb) _rrb.onclick = () => loadRiskDashboard();
 const _rfaq = $("refreshFaqBtn"); if (_rfaq) _rfaq.onclick = () => loadFAQ();
 const _rob = $("refreshOrdersBtn"); if (_rob) _rob.onclick = () => loadOrders();
 const _rdebts = $("refreshDebtsBtn"); if (_rdebts) _rdebts.onclick = () => loadDebts();

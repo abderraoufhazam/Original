@@ -1311,7 +1311,13 @@
         </div>
       </section>
 
-      <!-- ACTIVITY -->
+<!-- RISK INDICATORS (own brand only; read-only heuristics) -->
+<section class="section" id="section-risk">
+<div class="section-head"><div class="section-title"><span class="section-title-icon">🛡️</span><span>Indicateurs de risque</span></div></div>
+<div id="brandRiskContent"><p class="muted">Chargement...</p></div>
+</section>
+
+<!-- ACTIVITY -->
       <section class="section" id="section-activity">
         <div class="section-head">
           <div class="section-title">
@@ -2151,8 +2157,9 @@ async function init() {
     animateNumber("sReports", data.total_reports ?? 0);
     animateNumber("sRatings", data.total_ratings ?? 0);
 
-    renderStatusChart(data);
-    loadDailyChart();
+renderStatusChart(data);
+loadBrandRisk();
+loadDailyChart();
     loadBrandOrders();
     loadBatches();
     loadReports();
@@ -2171,6 +2178,27 @@ $("logoutBtn").onclick = async () => {
 };
 
 init();
+
+async function loadBrandRisk() {
+  const c = $("brandRiskContent"); if (!c) return;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const res = await fetch("/api/batch-manager?action=brand-risk", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: "{}" });
+    const d = await res.json();
+    if (!res.ok || d.status !== "OK") throw new Error((d && d.message) || "Analyse indisponible");
+    const rc = d.risk_counts || {};
+    const rows = (d.top_risky || []).map(r => `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><strong>${escapeHtml(String(r.risk_level || "LOW"))}</strong><span class="muted">${escapeHtml((r.risk_reasons || []).join(", ") || "—")}</span></div>
+      <div class="muted" style="font-size:12px;margin:6px 0;">Réf. ${escapeHtml(r.risk_ref || "—")} · Lot ${escapeHtml(r.lot || "—")}</div>
+      <div style="font-size:13px;">Vérifications: <b>${escapeHtml(String(r.verification_count ?? 0))}</b> · NOT_FOUND: <b>${escapeHtml(String(r.not_found_count ?? 0))}</b> · Rapports liés: <b>${escapeHtml(String(r.linked_report_count ?? 0))}</b></div>
+    </div>`).join("");
+    c.innerHTML = `<p style="font-size:13px;">HIGH: <b>${escapeHtml(String(rc.HIGH || 0))}</b> · MEDIUM: <b>${escapeHtml(String(rc.MEDIUM || 0))}</b> · LOW: <b>${escapeHtml(String(rc.LOW || 0))}</b> · Codes répétés: <b>${escapeHtml(String(d.repeat_verification_codes ?? 0))}</b></p>
+      <p class="muted" style="font-size:12px;">${escapeHtml(d.disclaimer || "")}</p>
+      <p class="muted" style="font-size:12px;">${escapeHtml(d.historical_unlinked_note || "")}</p>
+      ${rows || `<p class="muted">Aucun indicateur pour votre marque.</p>`}`;
+  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Analyse indisponible")}</p>`; }
+}
 
 // ============================================================
 // إغلاق نافذة تقارير الولايات

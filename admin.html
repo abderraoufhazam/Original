@@ -946,7 +946,8 @@ html.dark .card {
         <button class="nav-item" data-panel="visitors"><span class="nav-icon">👥</span><span>الزوار</span></button>
         <button class="nav-item" data-panel="unassigned"><span class="nav-icon">📥</span><span>بلاغات غير موجهة</span><span class="nav-badge hidden" id="unassignedBadge">0</span></button>
         <button class="nav-item" data-panel="fakes"><span class="nav-icon">🚨</span><span>التقليد</span><span class="nav-badge hidden" id="fakesBadge">0</span></button>
-        <button class="nav-item" data-panel="log"><span class="nav-icon">📜</span><span>السجل</span></button>
+<button class="nav-item" data-panel="risk"><span class="nav-icon">🛡️</span><span>Risk Dashboard</span></button>
+<button class="nav-item" data-panel="log"><span class="nav-icon">📜</span><span>السجل</span></button>
         <a href="/brand-map" class="nav-item"><span class="nav-icon">🗺️</span><span>خريطة الجزائر</span></a>
       </div>
       <div class="nav-group">
@@ -1405,7 +1406,17 @@ html.dark .card {
         <div id="unassignedList"></div>
       </section>
       
-      <!-- FAKES -->
+<!-- RISK DASHBOARD -->
+<section class="panel" id="panel-risk">
+<div class="panel-header">
+<h1 class="panel-title"><span class="panel-title-icon">🛡️</span><span>Risk Dashboard</span></h1>
+<p class="panel-sub">Indicateurs heuristiques de risque — revue humaine requise, aucune accusation automatique et aucune modification de statut.</p>
+</div>
+<div id="riskContent"><p class="muted">Chargement...</p></div>
+<button id="refreshRiskBtn" class="btn btn-ghost btn-block" style="margin-top:14px;">Actualiser les indicateurs</button>
+</section>
+
+<!-- FAKES -->
       <section class="panel" id="panel-fakes">
         <div class="panel-header">
           <h1 class="panel-title"><span class="panel-title-icon">🚨</span><span>التقليد</span></h1>
