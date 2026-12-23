@@ -509,7 +509,7 @@ ${r.attempted_code ? `<div><b>Code essayé</b><span style="font-family:monospace
           ${r.comment ? `<div style="font-size:12px;line-height:1.6;padding:10px 12px;background:var(--bg-secondary);border-radius:10px;margin-top:10px">💬 ${escapeHtml(r.comment)}</div>` : ""}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             ${isNew ? `<button onclick="markFakeReviewed(${r.id})" class="btn btn-success" style="flex:1;min-width:110px;font-size:12px;padding:8px 12px">✓ Marquer traité</button>` : ""}
-            <button onclick="deleteFake(${r.id})" class="btn btn-danger" style="flex:1;min-width:110px;font-size:12px;padding:8px 12px">🗑️ Supprimer</button>
+<button onclick="archiveFake(${r.id})" class="btn btn-danger" style="flex:1;min-width:110px;font-size:12px;padding:8px 12px">📦 Archiver</button>
           </div>
         </div>`;
     });
@@ -524,9 +524,10 @@ window.markFakeReviewed = async function(id) {
   loadFakesBadge();
 };
 
-window.deleteFake = async function(id) {
-  if (!confirm("Supprimer ce signalement ?")) return;
-  const { error } = await sb.from("fake_reports").delete().eq("id", id);
+// S4-13: reports are never deleted. Archive keeps the historical row intact (only status changes).
+window.archiveFake = async function(id) {
+if (!confirm("Archiver ce signalement ? La donnée historique sera conservée.")) return;
+const { error } = await sb.from("fake_reports").update({ status: "ARCHIVED" }).eq("id", id);
   if (error) { window.toast("Erreur : " + error.message, "error"); return; }
   loadFakes();
   loadFakesBadge();

@@ -69,7 +69,9 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (action === 'rekey-status') return handleRekeyStatus(req, res);
   if (action === 'reports') return handleWilayaReports(req, res);
   if (action === 'trend')   return handleWilayaTrend(req, res);
-  if (action === 'add-codes') return handleAddCodes(req, res);
+if (action === 'add-codes') return handleAddCodes(req, res);
+if (action === 'risk-overview') return handleCounterfeitRiskOverview(req, res);
+if (action === 'brand-risk') return handleBrandRiskSummary(req, res);
 
   return res.status(400).json({
     status: 'ERROR',
@@ -1182,6 +1184,44 @@ async function handleWilayaStats(req, res) {
 // ============================================================
 // ACTION: REPORTS â€” Ø¨Ù„Ø§ØºØ§Øª ÙˆÙ„Ø§ÙŠØ© Ù…Ø­Ø¯Ø¯Ø©
 // ============================================================
+async function handleCounterfeitRiskOverview(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_get_counterfeit_risk_overview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` },
+      body: '{}'
+    });
+    if (!r.ok) { console.error('risk-overview rpc failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Analyse indisponible' }); }
+    const data = await r.json();
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleCounterfeitRiskOverview error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleBrandRiskSummary(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    if (!SUPABASE_URL) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'غير مصادق عليه' });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/brand_get_risk_summary`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` },
+      body: '{}'
+    });
+    if (!r.ok) { console.error('brand-risk rpc failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Analyse indisponible' }); }
+    const data = await r.json();
+    return res.status(200).json(data);
+  } catch (e) { console.error('handleBrandRiskSummary error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
 async function handleWilayaReports(req, res) {
   try {
     const SUPABASE_URL = process.env.SUPABASE_URL;
