@@ -2075,19 +2075,16 @@ async function loadReports() {
   if (!container) return;
 
   try {
-    // ✅ جلب كل البلاغات من جدول fake_reports (بدون فلترة)
-    const { data, error } = await sb
-      .from("fake_reports")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(500);
+// S4-12 / F-03/F-10: read only the masked safe view (no raw historical attempted_code).
+const { data, error } = await sb
+.from("fake_reports_safe")
+.select("id,wilaya,attempted_code,product_brand,product_name,product_image,product_description,comment,status,ai_analyzed,created_at")
+.order("created_at", { ascending: false })
+.limit(500);
 
-    if (error) throw error;
+if (error) throw error;
 
-    console.log("🔍 Reports loaded:", data);
-    console.log("🔍 Reports count:", data?.length);
-
-    allReports = data || [];
+allReports = data || [];
     renderReports();
     renderWilayaChart();
 

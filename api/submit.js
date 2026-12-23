@@ -403,8 +403,10 @@ async function handleReport(req, res) {
       },
       body: JSON.stringify({
         // S4: never store raw attempted codes in new reports; legacy rows stay untouched.
-    attempted_code: cleanCode ? maskCode(cleanCode) : null,
-        wilaya: cleanWilaya,
+			attempted_code: cleanCode ? maskCode(cleanCode) : null,
+			// S4-12 / F-11: hash link for new reports only; historical rows stay untouched.
+			secret_code_hash: cleanCode ? hashCode(cleanCode) : null,
+			wilaya: cleanWilaya,
         comment: cleanComment,
         product_image: imageUrl,
         product_description: cleanDesc,

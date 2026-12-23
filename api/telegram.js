@@ -2,6 +2,7 @@
 // Telegram Bot — التحقق من الأكواد
 
 import { hashCode } from './_crypto.js';
+import { timingSafeEqual } from 'node:crypto';
 
 const TELEGRAM_API = "https://api.telegram.org";
 
@@ -17,13 +18,17 @@ export default async function handler(req, res) {
 
   // 🔒 التحقق من أن الطلب قادم فعلاً من Telegram (Secret Token)
   const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (WEBHOOK_SECRET) {
-    const headerSecret = String(req.headers['x-telegram-bot-api-secret-token'] || '');
-    if (headerSecret !== WEBHOOK_SECRET) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-  } else {
-    console.warn('⚠️ TELEGRAM_WEBHOOK_SECRET غير مضبوط — يُنصح بضبطه فوراً.');
+  if (!WEBHOOK_SECRET) {
+    // S4-12 / F-07: fail-closed — never process a webhook without a configured secret.
+    console.error('TELEGRAM_WEBHOOK_SECRET missing — webhook disabled');
+    return res.status(503).json({ error: "Webhook not configured" });
+  }
+  const headerSecret = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+  const supplied = Buffer.from(headerSecret, 'utf8');
+  const expected = Buffer.from(String(WEBHOOK_SECRET), 'utf8');
+  // Length check first to avoid timingSafeEqual throwing on different lengths.
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   try {

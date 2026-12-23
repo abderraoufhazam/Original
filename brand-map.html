@@ -508,7 +508,7 @@ async function loadReports(code) {
     }
 
     box.innerHTML = rows.map(function (r, i) {
-      const title = r.product_name || r.attempted_code || "بلاغ #" + r.id;
+      const title = r.product_name || maskAttemptedCode(r.attempted_code) || "بلاغ #" + r.id;
       const sub = (r.product_brand || "—") + " · " + fmtDate(r.created_at);
       return '<button class="rep" data-i="' + i + '">' +
         '<span class="thumb"><img alt="" src="' + imgSrc(r.product_image) + '"></span>' +
@@ -525,6 +525,15 @@ async function loadReports(code) {
   }
 }
 
+// S4-12 / F-03/F-10: defense-in-depth masking in the browser as well as the API/SQL.
+function maskAttemptedCode(v) {
+  const s = String(v == null ? "" : v).trim();
+  if (!s) return "";
+  if (s.includes("•")) return s;
+  if (/^[A-Za-z0-9]{4,20}$/.test(s)) return s.slice(0, 2) + "•••" + s.slice(-2);
+  return "•••••••";
+}
+
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c];
@@ -533,7 +542,7 @@ function esc(s) {
 
 function openReport(r, code) {
   HEAD.style.display = "none";
-  const title = r.product_name || r.attempted_code || "بلاغ #" + r.id;
+  const title = r.product_name || maskAttemptedCode(r.attempted_code) || "بلاغ #" + r.id;
   const src = imgSrc(r.product_image);
 
   BODY.innerHTML =
@@ -543,7 +552,7 @@ function openReport(r, code) {
     '<p class="sub" style="margin-bottom:10px">' + esc(r.status || "—") + ' · ' + fmtDate(r.created_at) + '</p>' +
     '<div class="fields">' +
       '<div class="f"><span>العلامة</span><b>' + esc(r.product_brand || "—") + '</b></div>' +
-      '<div class="f"><span>الكود المُبلَّغ عنه</span><b>' + esc(r.attempted_code || "—") + '</b></div>' +
+      '<div class="f"><span>الكود المُبلَّغ عنه</span><b>' + esc(maskAttemptedCode(r.attempted_code) || "—") + '</b></div>' +
       '<div class="f"><span>الولاية</span><b>' + esc(NAMES[code] || code) + '</b></div>' +
       '<div class="f"><span>رقم البلاغ</span><b>#' + esc(r.id) + '</b></div>' +
       '<div class="f"><span>الحالة</span><b>' + esc(r.status || "—") + '</b></div>' +

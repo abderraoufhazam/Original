@@ -12,11 +12,8 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
   .map(e => e.trim().toLowerCase())
   .filter(Boolean);
 
-// S4 remediation: new codes are written without plaintext secret_code by default.
-// S4_WRITE_PLAINTEXT=true is the temporary rollback switch (legacy write mode).
-function shouldWritePlaintext() {
-  return String(process.env.S4_WRITE_PLAINTEXT || '').toLowerCase() === 'true';
-}
+// S4-12 / F-01: new codes are NEVER written with plaintext secret_code.
+// Only the hash and encrypted value are stored; the old S4_WRITE_PLAINTEXT switch is removed.
 
 // 🔒 S3: جلب كل سجلات LOT عبر الصفحات (لا نعتمد على limit=1000)
 async function fetchAllLotRows(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, lot, selectColumns, hardCap = 25000) {
@@ -312,7 +309,7 @@ async function handleCreate(req, res) {
       const code = generateSecretCode();
       codes.push(code);
       rows.push({
-        secret_code: shouldWritePlaintext() ? code : null,
+        secret_code: null,
         secret_code_hash: hashCode(code),
         secret_code_encrypted: encryptCode(code),
         secret_status: status,
@@ -445,7 +442,7 @@ async function handleAddCodes(req, res) {
       const code = generateSecretCode();
       codes.push(code);
       rows.push({
-        secret_code: shouldWritePlaintext() ? code : null,
+          secret_code: null,
         secret_code_hash: hashCode(code),
         secret_code_encrypted: encryptCode(code),
         secret_status: status,
@@ -1226,7 +1223,14 @@ async function handleWilayaReports(req, res) {
       return res.status(500).json({ status: 'ERROR', message: 'Erreur serveur', detail: errText.slice(0, 160) });
     }
 
-    const rows = await r.json();
+    const rawRows = await r.json();
+    // S4-12 / F-03: never return historical raw attempted codes to the browser/API clients.
+    // SQL wilaya_reports also masks; this is defense-in-depth before/without the migration.
+    const rows = (Array.isArray(rawRows) ? rawRows : []).map((row) => {
+      if (!row || row.attempted_code == null) return row;
+      const value = String(row.attempted_code);
+      return { ...row, attempted_code: value.includes('•') ? value : maskCode(value) };
+    });
     return res.status(200).json({ status: 'OK', code, from, to, count: rows.length, rows });
   } catch (e) {
     console.error('handleWilayaReports error:', e);

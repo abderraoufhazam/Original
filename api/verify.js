@@ -1,5 +1,5 @@
 // api/verify.js
-// Vérification via hash (nouveau) + plaintext (fallback) + rate limiting
+// S4-12: Vérification via hash uniquement (aucun fallback plaintext) + rate limiting
 
 import { hashCode, maskCode } from './_crypto.js';
 import { getClientIp } from './_turnstile.js';

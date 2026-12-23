@@ -169,11 +169,21 @@ async function loadStats() {
   }
 }
 
+// S4-12 / F-02/F-03/F-10: mask any raw-looking historical code before display/export.
+function maskHistoricalAttempt(v = "") {
+  const s = String(v == null ? "" : v).trim();
+  if (!s) return "";
+  if (s.includes("•")) return s;
+  if (/^[A-Za-z0-9]{4,20}$/.test(s)) return s.slice(0, 2) + "•••" + s.slice(-2);
+  return "•••••••";
+}
+
 async function loadLog() {
   const container = $("logList");
   if (!container) return;
   container.innerHTML = `<p class="muted">Chargement...</p>`;
-  const { data, error } = await sb.from("qr_verifications").select("*").order("created_at", { ascending: false }).limit(100);
+  // S4-12 / F-02: never download the raw historical secret_code column to the browser.
+  const { data, error } = await sb.from("qr_verifications").select("id,result,brand,lot,ip,city,created_at").order("created_at", { ascending: false }).limit(100);
   if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucune vérification.</p>`; return; }
   let html = "";
   data.forEach(r => {
@@ -193,7 +203,8 @@ async function loadFeedback() {
   const container = $("feedbackList");
   if (!container) return;
   container.innerHTML = `<p class="muted">Chargement...</p>`;
-  let query = sb.from("qr_feedback").select("*").order("created_at", { ascending: false }).limit(200);
+  // S4-12 / F-02: safe view masks legacy feedback code and never exposes hash/raw columns.
+  let query = sb.from("qr_feedback_safe").select("id,type,rating,comment,ip,created_at").order("created_at", { ascending: false }).limit(200);
   if (currentFeedbackFilter !== "all") query = query.eq("type", currentFeedbackFilter);
   const { data, error } = await query;
   if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucun avis.</p>`; return; }
@@ -410,7 +421,7 @@ const WILAYA_NAMES = ["01 - أدرار","02 - الشلف","03 - الأغواط",
 // ============================================================
 async function loadFakesBadge() {
   try {
-    const { count } = await sb.from("fake_reports").select("*", { count: "exact", head: true }).eq("status", "NEW");
+  const { count } = await sb.from("fake_reports_safe").select("id", { count: "exact", head: true }).eq("status", "NEW");
     unreadFakesCount = count || 0;
     const badge = $("fakesBadge");
     if (badge) {
@@ -431,13 +442,13 @@ async function loadFakes() {
   if (heatmapBox) heatmapBox.innerHTML = "";
 
   try {
-    let query = sb.from("fake_reports").select("*").order("created_at", { ascending: false }).limit(500);
+  let query = sb.from("fake_reports_safe").select("id,attempted_code,wilaya,status,product_image,product_name,product_brand,ip,comment,created_at,ai_analyzed").order("created_at", { ascending: false }).limit(500);
     if (currentFakesFilter !== "all") query = query.eq("status", currentFakesFilter);
 
     const { data, error } = await query;
     if (error) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(error.message)}</p>`; return; }
 
-    const { data: allData } = await sb.from("fake_reports").select("wilaya, status, ai_analyzed").limit(5000);
+  const { data: allData } = await sb.from("fake_reports_safe").select("wilaya, status, ai_analyzed").limit(5000);
 
     const total = (allData || []).length;
     const newCount = (allData || []).filter(r => r.status === "NEW").length;
@@ -492,7 +503,7 @@ async function loadFakes() {
           ${r.product_name ? `<div style="font-size:13px;font-weight:700;margin-bottom:6px">📦 ${escapeHtml(r.product_name)}</div>` : ""}
           <div class="details">
             ${r.wilaya ? `<div><b>📍 Wilaya</b><span>${escapeHtml(r.wilaya)}</span></div>` : ""}
-            ${r.attempted_code ? `<div><b>Code essayé</b><span style="font-family:monospace">${escapeHtml(r.attempted_code)}</span></div>` : ""}
+${r.attempted_code ? `<div><b>Code essayé</b><span style="font-family:monospace">${escapeHtml(maskHistoricalAttempt(r.attempted_code))}</span></div>` : ""}
             ${r.ip ? `<div><b>IP</b><span style="font-family:monospace;font-size:11px">${escapeHtml(r.ip)}</span></div>` : ""}
           </div>
           ${r.comment ? `<div style="font-size:12px;line-height:1.6;padding:10px 12px;background:var(--bg-secondary);border-radius:10px;margin-top:10px">💬 ${escapeHtml(r.comment)}</div>` : ""}
@@ -2397,7 +2408,7 @@ if (_edb) _edb.onclick = () => {
 const _efb = $("exportFeedbackBtn");
 if (_efb) _efb.onclick = async () => {
   try {
-    let query = sb.from("qr_feedback").select("*").order("created_at", { ascending: false }).limit(5000);
+    let query = sb.from("qr_feedback_safe").select("type,rating,comment,secret_code,ip,created_at").order("created_at", { ascending: false }).limit(5000);
     if (currentFeedbackFilter !== "all") query = query.eq("type", currentFeedbackFilter);
     const { data, error } = await query;
     if (error) throw error;
@@ -2454,7 +2465,7 @@ if (_ebrb) _ebrb.onclick = () => {
 const _efkb = $("exportFakesBtn");
 if (_efkb) _efkb.onclick = async () => {
   try {
-    let query = sb.from("fake_reports").select("*").order("created_at", { ascending: false }).limit(5000);
+    let query = sb.from("fake_reports_safe").select("wilaya,product_brand,product_name,attempted_code,comment,status,ai_analyzed,ip,created_at").order("created_at", { ascending: false }).limit(5000);
     if (currentFakesFilter !== "all") query = query.eq("status", currentFakesFilter);
     const { data, error } = await query;
     if (error) throw error;
@@ -2463,7 +2474,7 @@ if (_efkb) _efkb.onclick = async () => {
       "Wilaya": r.wilaya || "",
       "Marque": r.product_brand || "",
       "Produit": r.product_name || "",
-      "Code essayé": r.attempted_code || "",
+      "Code essayé": maskHistoricalAttempt(r.attempted_code || ""),
       "Commentaire": r.comment || "",
       "Statut": r.status || "",
       "Analysé IA": r.ai_analyzed ? "Oui" : "Non",
@@ -2552,4 +2563,3 @@ if (_acb) _acb.onclick = async () => {
     _acb.disabled = false; _acb.textContent = "➕ إضافة الأكواد";
   }
 };
-
