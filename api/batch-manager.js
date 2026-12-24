@@ -742,15 +742,15 @@ return String(value || '')
 
 // ÙŠØªØ­Ù‚Ù‚ Ø£Ù† ØµØ§Ø­Ø¨ Ø§Ù„ØªÙˆÙƒÙ† Ø£Ø¯Ù…Ù† ÙØ¹Ù„Ø§Ù‹
 // S4-21 — server-side denied-access audit (fire-and-forget; no secrets).
-async function logDeniedAccess(req, reason, SUPABASE_URL, SERVICE_KEY, token) {
+async function logDeniedAccess(req, reason, SUPABASE_URL, SERVICE_KEY, actor) {
   try {
     if (!SUPABASE_URL || !SERVICE_KEY) return;
-    let actor = null; try { const p = JSON.parse(Buffer.from(String(token || '').split('.')[1], 'base64url').toString('utf8')); if (typeof p.sub === 'string') actor = p.sub; } catch (e) {}
     const h = req.headers || {};
     const attempted = (req.query && req.query.action) || (req.body && req.body.action) || null;
     const ip = String(h['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 80) || null;
     const ua = String(h['user-agent'] || '').slice(0, 300) || null;
-    await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: actor, action: 'security.access.denied', api_action: attempted ? String(attempted).slice(0, 100) : null, target_type: 'admin_api', target_id: null, result: 'FAILURE', ip, user_agent: ua, source: 'api', detail: { reason: String(reason || '').slice(0, 80) } }) });
+    const NIL = '00000000-0000-0000-0000-000000000000';
+    await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: actor || NIL, action: 'security.access.denied', api_action: attempted ? String(attempted).slice(0, 100) : null, target_type: 'admin_api', target_id: null, result: 'FAILURE', ip, user_agent: ua, source: 'api', detail: { reason: String(reason || '').slice(0, 80) } }) });
   } catch (e) { /* never break the request on audit failure */ }
 }
 
@@ -758,22 +758,22 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
   const raw = req.headers.authorization || (req.body && req.body.access_token) || '';
   const token = String(raw).replace(/^Bearer\s+/i, '').trim();
 
-  if (!token) { await logDeniedAccess(req, 'missing_token', SUPABASE_URL, SERVICE_KEY, token); return { ok: false, code: 401, message: 'غير مصادق عليه' }; }
+  if (!token) { await logDeniedAccess(req, 'missing_token', SUPABASE_URL, SERVICE_KEY, null); return { ok: false, code: 401, message: 'غير مصادق عليه' }; }
 
   let user;
   try {
     const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${token}` }
     });
-    if (!userRes.ok) { await logDeniedAccess(req, 'invalid_token', SUPABASE_URL, SERVICE_KEY, token); return { ok: false, code: 401, message: 'Token invalide' }; }
+    if (!userRes.ok) { await logDeniedAccess(req, 'invalid_token', SUPABASE_URL, SERVICE_KEY, null); return { ok: false, code: 401, message: 'Token invalide' }; }
     user = await userRes.json();
   } catch (e) {
     console.error('export: user lookup failed', e);
-    await logDeniedAccess(req, 'auth_lookup_failed', SUPABASE_URL, SERVICE_KEY, token);
+    await logDeniedAccess(req, 'auth_lookup_failed', SUPABASE_URL, SERVICE_KEY, null);
     return { ok: false, code: 401, message: 'Token invalide' };
   }
 
-  if (!user || !user.id) { await logDeniedAccess(req, 'invalid_token', SUPABASE_URL, SERVICE_KEY, token); return { ok: false, code: 401, message: 'Token invalide' }; }
+  if (!user || !user.id) { await logDeniedAccess(req, 'invalid_token', SUPABASE_URL, SERVICE_KEY, null); return { ok: false, code: 401, message: 'Token invalide' }; }
 
   const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` };
 
@@ -795,7 +795,7 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
   const email = String(user.email || '').toLowerCase().trim();
   if (email && ADMIN_EMAILS.includes(email)) return { ok: true, user };
 
-  await logDeniedAccess(req, 'forbidden_not_admin', SUPABASE_URL, SERVICE_KEY, token);
+  await logDeniedAccess(req, 'forbidden_not_admin', SUPABASE_URL, SERVICE_KEY, user.id);
   return { ok: false, code: 403, message: 'رفض الوصول' };
 }
 
