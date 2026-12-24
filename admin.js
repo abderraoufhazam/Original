@@ -685,7 +685,13 @@ async function loadMfaPanel() {
       ${active.length ? rows : `<p class="muted">Aucun facteur TOTP actif.</p>`}
       <div id="mfaEnrollArea" style="margin-top:14px;"></div>
       ${active.length ? '' : `<button onclick="mfaStartEnroll()" class="btn btn-primary" style="margin-top:10px;">Activer MFA</button>`}
-      <p class="muted" style="font-size:12px;margin-top:12px;">Après activation, conservez une sauvegarde de votre application d'authentification. ORDIZ ne génère ni ne stocke vos codes de récupération.</p>`;
+      ${active.length ? `<div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
+        <h4 style="font-size:14px;margin:0 0 8px;">Codes de récupération</h4>
+        <p class="muted" style="font-size:12px;margin:0 0 10px;">Si vous perdez votre application d'authentification, un code de récupération vous permet de désactiver MFA. Affichez-les une seule fois et conservez-les en lieu sûr.</p>
+        <button onclick="mfaGenerateRecovery()" class="btn btn-ghost" style="font-size:13px;">Générer des codes de récupération</button>
+        <div id="mfaRecoveryArea" style="margin-top:12px;"></div>
+      </div>` : ''}
+      <p class="muted" style="font-size:12px;margin-top:12px;">Après activation, conservez une sauvegarde de votre application d'authentification et de vos codes de récupération.</p>`;
   } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "MFA indisponible")}</p>`; }
 }
 window.mfaStartEnroll = async function() {
@@ -736,6 +742,35 @@ window.mfaUnenroll = async function(factorId) {
   } catch (e) { window.toast("Erreur : " + (e.message || "impossible de désactiver"), "error"); }
 };
 
+// S4-23 — Recovery codes: generate once, show once, store only hashes server-side.
+window.mfaGenerateRecovery = async function() {
+  const area = $("mfaRecoveryArea"); if (!area) return;
+  if (!confirm("Générer de nouveaux codes de récupération ? Les anciens codes seront invalidés.")) return;
+  area.innerHTML = `<p class="muted">Génération...</p>`;
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) throw new Error("Session requise");
+    const r = await fetch("/api/batch-manager?action=recovery-generate", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({}) });
+    const d = await r.json();
+    if (!r.ok || !d.codes) throw new Error(d.message || "Erreur");
+    const codes = d.codes;
+    area.innerHTML = `<div style="padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg-secondary);">
+      <p style="margin:0 0 8px;font-weight:600;color:#e5484d;">⚠️ Conservez ces codes maintenant — ils ne seront plus jamais affichés.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-family:monospace;font-size:13px;">${codes.map(c => `<code style="background:#fff;padding:6px 8px;border-radius:6px;border:1px solid var(--border);">${escapeHtml(c)}</code>`).join("")}</div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="mfaCopyRecovery()" class="btn btn-primary" style="font-size:12px;padding:7px 12px;">Copier</button>
+        <button onclick="loadMfaPanel()" class="btn btn-ghost" style="font-size:12px;padding:7px 12px;">J'ai sauvegardé les codes</button>
+      </div>
+    </div>`;
+    window.__recoveryCodes = codes;
+  } catch (e) { area.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "impossible de générer")}</p>`; }
+};
+window.mfaCopyRecovery = function() {
+  if (window.__recoveryCodes && window.__recoveryCodes.length) {
+    navigator.clipboard && navigator.clipboard.writeText(window.__recoveryCodes.join("\n"));
+    window.toast("Codes copiés", "success");
+  }
+};
+
 // S4-22 — MFA challenge (AAL2) overlay shown when an admin has a verified factor but the session is AAL1.
 function showMfaChallenge(session) {
   const lp = $("loginPage"); if (lp) lp.classList.add("hidden");
@@ -752,10 +787,17 @@ function showMfaChallenge(session) {
       <button id="mfaChallengeCancel" class="btn btn-ghost" style="flex:1;">Déconnexion</button>
       <button id="mfaChallengeVerify" class="btn btn-primary" style="flex:1;">Vérifier</button>
     </div>
+    <div style="margin-top:14px;text-align:center;">
+      <button id="mfaChallengeRecoveryLink" class="btn btn-ghost" style="font-size:12px;border:0;padding:0;text-decoration:underline;">Utiliser un code de récupération</button>
+    </div>
+    <div id="mfaChallengeRecovery" style="display:none;margin-top:10px;">
+      <input id="mfaChallengeRecoveryCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="width:100%;padding:11px;font-size:14px;text-align:center;letter-spacing:1px;border-radius:10px;border:1px solid var(--border,#ccc);">
+      <button id="mfaChallengeRecoveryUse" class="btn btn-primary" style="width:100%;margin-top:8px;">Désactiver MFA avec ce code</button>
+    </div>
   </div>`;
+  const errEl = $("mfaChallengeError");
   const doVerify = async () => {
     const code = ($("mfaChallengeCode")?.value || "").trim();
-    const errEl = $("mfaChallengeError");
     if (!/^\d{6}$/.test(code)) { if (errEl) errEl.textContent = "Code invalide (6 chiffres)"; return; }
     if (errEl) errEl.textContent = "";
     try {
@@ -784,6 +826,23 @@ function showMfaChallenge(session) {
   $("mfaChallengeVerify").onclick = doVerify;
   $("mfaChallengeCode").onkeydown = (ev) => { if (ev.key === "Enter") doVerify(); };
   $("mfaChallengeCancel").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  const recoveryLink = $("mfaChallengeRecoveryLink"); const recoveryBox = $("mfaChallengeRecovery");
+  if (recoveryLink && recoveryBox) recoveryLink.onclick = () => { recoveryBox.style.display = "block"; recoveryLink.style.display = "none"; };
+  const doRecovery = async () => {
+    const code = ($("mfaChallengeRecoveryCode")?.value || "").trim();
+    if (!code) { if (errEl) errEl.textContent = "Entrez un code de récupération"; return; }
+    try {
+      const { data: { session } } = await sb.auth.getSession(); if (!session) throw new Error("Session requise");
+      const r = await fetch("/api/batch-manager?action=recovery-use", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ code }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.message || "Code invalide");
+      await sb.auth.signOut();
+      window.toast("MFA désactivé — reconnectez-vous", "success");
+      location.reload();
+    } catch (err) { if (errEl) errEl.textContent = "Échec : " + (err.message || "code invalide"); }
+  };
+  $("mfaChallengeRecoveryUse").onclick = doRecovery;
+  $("mfaChallengeRecoveryCode").onkeydown = (ev) => { if (ev.key === "Enter") doRecovery(); };
 }
 
 // ============================================================

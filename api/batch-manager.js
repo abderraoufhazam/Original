@@ -6,6 +6,7 @@
 
 import { hashCode, encryptCode, generateSecretCode, decryptCode, encryptCodeWith, decryptCodeWith, maskCode } from './_crypto.js';
 import { getClientIp } from './_turnstile.js';
+import { createHash, randomBytes } from 'node:crypto';
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
   .split(',')
@@ -79,6 +80,8 @@ if (action === 'audit-event') return handleAdminAuditEvent(req, res);
 if (action === 'risk-alerts') return handleRiskAlerts(req, res);
 if (action === 'risk-alert-read') return handleRiskAlertRead(req, res);
 if (action === 'risk-alerts-refresh') return handleRiskAlertsRefresh(req, res);
+if (action === 'recovery-generate') return handleRecoveryGenerate(req, res);
+if (action === 'recovery-use') return handleRecoveryUse(req, res);
 
   return res.status(400).json({
     status: 'ERROR',
@@ -767,7 +770,7 @@ function aalOf(token) {
   } catch (e) { return null; }
 }
 
-async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
+async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY, skipMfa = false) {
   const raw = req.headers.authorization || (req.body && req.body.access_token) || '';
   const token = String(raw).replace(/^Bearer\s+/i, '').trim();
 
@@ -790,7 +793,7 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
 
   const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` };
 
-  const mfaEnforced = hasVerifiedTotpFactor(user) && aalOf(token) !== 'aal2';
+  const mfaEnforced = !skipMfa && hasVerifiedTotpFactor(user) && aalOf(token) !== 'aal2';
 
   // 1) Ø¬Ø¯ÙˆÙ„ admins
   try {
@@ -818,6 +821,80 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
 
   await logDeniedAccess(req, 'forbidden_not_admin', SUPABASE_URL, SERVICE_KEY, user.id);
   return { ok: false, code: 403, message: 'رفض الوصول' };
+}
+
+// ============================================================
+// S4-23 — Recovery Codes (break-glass: disable MFA). Codes are shown once and stored only as sha256.
+// ============================================================
+async function serverAudit(req, SUPABASE_URL, SERVICE_KEY, adminUserId, action, result, detail) {
+  try {
+    if (!SUPABASE_URL || !SERVICE_KEY) return;
+    const h = req.headers || {};
+    const ip = String(h['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 80) || null;
+    const ua = String(h['user-agent'] || '').slice(0, 300) || null;
+    await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: adminUserId, action, api_action: null, target_type: 'admin', target_id: null, result, ip, user_agent: ua, source: 'api', detail: detail || {} }) });
+  } catch (e) { /* audit must not break the flow */ }
+}
+
+function normalizeRecoveryCode(v) {
+  return String(v || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+}
+
+async function handleRecoveryGenerate(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const COUNT = 10;
+    const codes = []; const rows = [];
+    for (let i = 0; i < COUNT; i++) {
+      const raw = randomBytes(10).toString('hex'); // 20 hex chars, 80 bits
+      codes.push(raw.match(/.{1,4}/g).join('-'));
+      rows.push({ admin_user_id: auth.user.id, code_hash: createHash('sha256').update(raw).digest('hex') });
+    }
+    const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
+    // Revoke any previous unused codes so only the newest set is valid.
+    await fetch(`${SUPABASE_URL}/rest/v1/admin_recovery_codes?admin_user_id=eq.${encodeURIComponent(auth.user.id)}&used_at=is.null`, { method: 'PATCH', headers: svc, body: JSON.stringify({ revoked: true }) });
+    const ins = await fetch(`${SUPABASE_URL}/rest/v1/admin_recovery_codes`, { method: 'POST', headers: svc, body: JSON.stringify(rows) });
+    if (!ins.ok) { console.error('recovery generate insert failed:', ins.status); return res.status(502).json({ status: 'ERROR', message: 'Enregistrement impossible' }); }
+    await serverAudit(req, SUPABASE_URL, SERVICE_KEY, auth.user.id, 'auth.recovery.generated', 'SUCCESS', { count: COUNT });
+    // Codes returned once, never stored in plaintext or logged.
+    return res.status(200).json({ status: 'OK', codes });
+  } catch (e) { console.error('handleRecoveryGenerate error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
+async function handleRecoveryUse(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL, SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    // skipMfa=true: an AAL1 admin (locked out of MFA) must still be able to redeem a recovery code.
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY, true);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const code = normalizeRecoveryCode((req.body && req.body.code) || '');
+    if (!/^[0-9a-f]{20}$/.test(code)) return res.status(400).json({ status: 'ERROR', message: 'Code invalide' });
+    const hash = createHash('sha256').update(code).digest('hex');
+    const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' };
+    // Atomically consume: only an unused, unrevoked code for this admin can be marked used.
+    const consume = await fetch(`${SUPABASE_URL}/rest/v1/admin_recovery_codes?admin_user_id=eq.${encodeURIComponent(auth.user.id)}&code_hash=eq.${hash}&used_at=is.null&revoked=is.false`, { method: 'PATCH', headers: { ...svc, 'Prefer': 'return=representation' }, body: JSON.stringify({ used_at: new Date().toISOString() }) });
+    const consumed = consume.ok ? await consume.json() : [];
+    if (!consume.ok || !Array.isArray(consumed) || consumed.length === 0) {
+      await serverAudit(req, SUPABASE_URL, SERVICE_KEY, auth.user.id, 'auth.recovery.failed', 'FAILURE', { reason: 'invalid_or_used' });
+      return res.status(403).json({ status: 'ERROR', message: 'Code invalide ou déjà utilisé' });
+    }
+    // Disable all verified TOTP factors for this admin (break-glass).
+    const fRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${auth.user.id}/factors`, { headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` } });
+    const factors = fRes.ok ? await fRes.json() : [];
+    let disabled = 0;
+    for (const f of (Array.isArray(factors) ? factors : [])) {
+      if (f.status === 'verified' && (f.factor_type === 'totp' || f.type === 'totp')) {
+        const del = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${auth.user.id}/factors/${f.id}`, { method: 'DELETE', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` } });
+        if (del.ok) disabled++;
+      }
+    }
+    await serverAudit(req, SUPABASE_URL, SERVICE_KEY, auth.user.id, 'auth.recovery.used', 'SUCCESS', { factors_disabled: disabled });
+    return res.status(200).json({ status: 'OK', mfa_disabled: true, factors_disabled: disabled });
+  } catch (e) { console.error('handleRecoveryUse error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
 }
 
 async function handleExportCodes(req, res) {
