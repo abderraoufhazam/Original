@@ -741,25 +741,39 @@ return String(value || '')
 }
 
 // ÙŠØªØ­Ù‚Ù‚ Ø£Ù† ØµØ§Ø­Ø¨ Ø§Ù„ØªÙˆÙƒÙ† Ø£Ø¯Ù…Ù† ÙØ¹Ù„Ø§Ù‹
+// S4-21 — server-side denied-access audit (fire-and-forget; no secrets).
+async function logDeniedAccess(req, reason, SUPABASE_URL, SERVICE_KEY, token) {
+  try {
+    if (!SUPABASE_URL || !SERVICE_KEY) return;
+    let actor = null; try { const p = JSON.parse(Buffer.from(String(token || '').split('.')[1], 'base64url').toString('utf8')); if (typeof p.sub === 'string') actor = p.sub; } catch (e) {}
+    const h = req.headers || {};
+    const attempted = (req.query && req.query.action) || (req.body && req.body.action) || null;
+    const ip = String(h['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 80) || null;
+    const ua = String(h['user-agent'] || '').slice(0, 300) || null;
+    await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: actor, action: 'security.access.denied', api_action: attempted ? String(attempted).slice(0, 100) : null, target_type: 'admin_api', target_id: null, result: 'FAILURE', ip, user_agent: ua, source: 'api', detail: { reason: String(reason || '').slice(0, 80) } }) });
+  } catch (e) { /* never break the request on audit failure */ }
+}
+
 async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
   const raw = req.headers.authorization || (req.body && req.body.access_token) || '';
   const token = String(raw).replace(/^Bearer\s+/i, '').trim();
 
-  if (!token) return { ok: false, code: 401, message: 'غير مصادق عليه' };
+  if (!token) { await logDeniedAccess(req, 'missing_token', SUPABASE_URL, SERVICE_KEY, token); return { ok: false, code: 401, message: 'غير مصادق عليه' }; }
 
   let user;
   try {
     const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${token}` }
     });
-    if (!userRes.ok) return { ok: false, code: 401, message: 'Token invalide' };
+    if (!userRes.ok) { await logDeniedAccess(req, 'invalid_token', SUPABASE_URL, SERVICE_KEY, token); return { ok: false, code: 401, message: 'Token invalide' }; }
     user = await userRes.json();
   } catch (e) {
     console.error('export: user lookup failed', e);
+    await logDeniedAccess(req, 'auth_lookup_failed', SUPABASE_URL, SERVICE_KEY, token);
     return { ok: false, code: 401, message: 'Token invalide' };
   }
 
-  if (!user || !user.id) return { ok: false, code: 401, message: 'Token invalide' };
+  if (!user || !user.id) { await logDeniedAccess(req, 'invalid_token', SUPABASE_URL, SERVICE_KEY, token); return { ok: false, code: 401, message: 'Token invalide' }; }
 
   const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` };
 
@@ -781,6 +795,7 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
   const email = String(user.email || '').toLowerCase().trim();
   if (email && ADMIN_EMAILS.includes(email)) return { ok: true, user };
 
+  await logDeniedAccess(req, 'forbidden_not_admin', SUPABASE_URL, SERVICE_KEY, token);
   return { ok: false, code: 403, message: 'رفض الوصول' };
 }
 
@@ -1276,9 +1291,22 @@ async function handleAdminAuditEvent(req, res) {
     const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
     if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
     const ev = String((req.body && req.body.event) || '');
-    if (!['login', 'logout'].includes(ev)) return res.status(400).json({ status: 'ERROR', message: 'Événement invalide' });
+    const ALLOWED = {
+      'login': 'auth.login', 'logout': 'auth.logout', 'failed_login': 'auth.failed_login',
+      'session.expired': 'auth.session.expired',
+      'mfa.enabled': 'auth.mfa.enabled', 'mfa.disabled': 'auth.mfa.disabled', 'mfa.challenge': 'auth.mfa.challenge',
+      'recovery.used': 'auth.recovery.used', 'password.reset': 'auth.password.reset', 'session.revoked': 'auth.session.revoked',
+      'user.create': 'user.create', 'user.update': 'user.update', 'user.delete': 'user.delete',
+      'user.role.change': 'user.role.change', 'user.permission.change': 'user.permission.change', 'user.suspend': 'user.suspend', 'user.activate': 'user.activate',
+      'brand.create': 'brand.create', 'brand.update': 'brand.update', 'brand.suspend': 'brand.suspend', 'brand.activate': 'brand.activate', 'brand.permission.change': 'brand.permission.change',
+      'codes.status.change': 'codes.status.change',
+      'security.settings.update': 'security.settings.update', 'security.login_protection': 'security.login_protection', 'security.mfa.policy': 'security.mfa.policy',
+      'security.suspicious_activity': 'security.suspicious_activity', 'security.access.denied': 'security.access.denied',
+      'backup.create': 'backup.create', 'backup.verify': 'backup.verify', 'backup.restore': 'backup.restore'
+    };
+    if (!Object.prototype.hasOwnProperty.call(ALLOWED, ev)) return res.status(400).json({ status: 'ERROR', message: 'Événement invalide' });
     const h = req.headers || {}; const ip = String(h['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 80) || null; const ua = String(h['user-agent'] || '').slice(0, 300) || null;
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: auth.user.id, action: ev === 'login' ? 'auth.login' : 'auth.logout', api_action: 'audit-event', target_type: 'admin', target_id: auth.user.id, result: 'SUCCESS', ip, user_agent: ua, source: 'browser', detail: { event: ev } }) });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/admin_audit_log`, { method: 'POST', headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ admin_user_id: auth.user.id, action: ALLOWED[ev], api_action: 'audit-event', target_type: 'admin', target_id: auth.user.id, result: 'SUCCESS', ip, user_agent: ua, source: 'browser', detail: { event: ev } }) });
     if (!r.ok) { console.error('audit event failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Journal indisponible' }); }
     return res.status(200).json({ status: 'OK' });
   } catch (e) { console.error('handleAdminAuditEvent error:', e); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }

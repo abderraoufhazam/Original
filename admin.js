@@ -93,9 +93,10 @@ const PANEL_TITLES = {
   debts: "الديون",
   inventory: "المخزون",
 log: "السجل",
-risk: "Risk Dashboard",
-riskalerts: "Risk Alerts",
-audit: "Audit Log",
+  risk: "Risk Dashboard",
+  riskalerts: "Risk Alerts",
+  audit: "Audit Log",
+  mfa: "MFA / الأمان",
   feedback: "آراء الزبائن",
   messages: "الرسائل",
   brands: "العلامات",
@@ -130,9 +131,10 @@ function showPanel(name) {
   if (name === "adv-search") loadAdvancedSearch();
   if (name === "faq") loadFAQ();
 if (name === "fakes") loadFakes();
-if (name === "risk") loadRiskDashboard();
-if (name === "riskalerts") loadRiskAlerts();
-if (name === "audit") loadAuditLog();
+  if (name === "risk") loadRiskDashboard();
+  if (name === "riskalerts") loadRiskAlerts();
+  if (name === "audit") loadAuditLog();
+  if (name === "mfa") loadMfaPanel();
   if (name === "orders") loadOrders();
   if (name === "debts") loadDebts();
   if (name === "inventory") loadInventory();
@@ -658,6 +660,81 @@ async function loadAuditLog() {
     if ($("auditPrevBtn")) $("auditPrevBtn").disabled = auditOffset <= 0; if ($("auditNextBtn")) $("auditNextBtn").disabled = auditOffset + AUDIT_LIMIT >= (d.total || 0);
   } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Journal indisponible")}</p>`; }
 }
+
+// ============================================================
+// S4-22 — MFA (TOTP) enrollment for admins (no enforcement; owner enrolls & saves recovery themselves)
+// ============================================================
+let mfaEnrollment = null; // { factorId }
+async function auditMfa(event) {
+  try { const { data: { session } } = await sb.auth.getSession(); if (!session) return; await fetch("/api/batch-manager?action=audit-event", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ event }) }); } catch (e) {}
+}
+async function loadMfaPanel() {
+  const c = $("mfaContent"); if (!c) return;
+  c.innerHTML = `<p class="muted">Chargement de la sécurité du compte...</p>`;
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) throw error;
+    const factors = (data && (data.totp || data.all || [])) || [];
+    const active = factors.filter(f => f.status === 'verified' && (f.factor_type === 'totp' || f.type === 'totp'));
+    const rows = active.map(f => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;">
+      <div><strong>TOTP</strong> <span class="muted">${escapeHtml(f.friendly_name || '')}</span><div class="muted" style="font-size:11px;">Status: ${escapeHtml(f.status || '')}</div></div>
+      <button onclick="mfaUnenroll('${escapeHtml(f.id)}')" class="btn btn-ghost" style="font-size:12px;padding:6px 10px;">Désactiver</button>
+    </div>`).join("");
+    c.innerHTML = `<h3 style="font-size:16px;margin-bottom:10px;">Authentification à deux facteurs (TOTP)</h3>
+      ${active.length ? rows : `<p class="muted">Aucun facteur TOTP actif.</p>`}
+      <div id="mfaEnrollArea" style="margin-top:14px;"></div>
+      ${active.length ? '' : `<button onclick="mfaStartEnroll()" class="btn btn-primary" style="margin-top:10px;">Activer MFA</button>`}
+      <p class="muted" style="font-size:12px;margin-top:12px;">Après activation, conservez une sauvegarde de votre application d'authentification. ORDIZ ne génère ni ne stocke vos codes de récupération.</p>`;
+  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "MFA indisponible")}</p>`; }
+}
+window.mfaStartEnroll = async function() {
+  const area = $("mfaEnrollArea"); if (!area) return;
+  area.innerHTML = `<p class="muted">Génération du QR code...</p>`;
+  try {
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'ORDIZ Admin' });
+    if (error) throw error;
+    const totp = data && data.totp; const factorId = data && data.id;
+    if (!totp || !factorId) throw new Error('Réponse MFA invalide');
+    mfaEnrollment = { factorId };
+    area.innerHTML = `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;">
+      <p class="muted" style="font-size:12px;">Scannez ce QR avec votre application d'authentification, ou saisissez la clé manuellement.</p>
+      ${totp.qr_code ? `<img src="${totp.qr_code}" alt="QR code TOTP" style="max-width:200px;height:auto;background:#fff;padding:8px;border-radius:8px;">` : ''}
+      <div style="margin:10px 0;"><span class="muted" style="font-size:12px;">Clé (ne la partagez pas) :</span> <code style="word-break:break-all;">${escapeHtml(totp.secret || '')}</code></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="mfaCode" placeholder="Code à 6 chiffres" maxlength="6" style="padding:9px;border-radius:8px;border:1px solid var(--border);">
+        <button onclick="mfaVerify()" class="btn btn-primary" style="font-size:13px;padding:9px 14px;">Vérifier et activer</button>
+        <button onclick="loadMfaPanel()" class="btn btn-ghost" style="font-size:13px;">Annuler</button>
+      </div>
+    </div>`;
+  } catch (e) { area.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Impossible de générer le QR")}</p>`; }
+};
+window.mfaVerify = async function() {
+  const code = ($("mfaCode")?.value || '').trim();
+  if (!/^\d{6}$/.test(code)) { window.toast("Entrez un code à 6 chiffres", "error"); return; }
+  if (!mfaEnrollment || !mfaEnrollment.factorId) { window.toast("Session d'activation expirée", "error"); return; }
+  try {
+    const ch = await sb.auth.mfa.challenge({ factorId: mfaEnrollment.factorId });
+    if (ch.error) throw ch.error;
+    const vr = await sb.auth.mfa.verify({ factorId: mfaEnrollment.factorId, challengeId: ch.data.id, code });
+    if (vr.error) throw vr.error;
+    await sb.auth.refreshSession();
+    await auditMfa('mfa.enabled');
+    mfaEnrollment = null;
+    window.toast("MFA activé", "success");
+    loadMfaPanel();
+  } catch (e) { window.toast("Échec : " + (e.message || "code invalide"), "error"); }
+};
+window.mfaUnenroll = async function(factorId) {
+  if (!confirm("Désactiver ce facteur TOTP ?")) return;
+  try {
+    const { error } = await sb.auth.mfa.unenroll({ factorId });
+    if (error) throw error;
+    await auditMfa('mfa.disabled');
+    window.toast("MFA désactivé", "success");
+    loadMfaPanel();
+  } catch (e) { window.toast("Erreur : " + (e.message || "impossible de désactiver"), "error"); }
+};
 
 // ============================================================
 // FAQ

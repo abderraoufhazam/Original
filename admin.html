@@ -955,6 +955,7 @@ html.dark .card {
       <div class="nav-group">
         <div class="nav-group-label">المحتوى</div>
         <button class="nav-item" data-panel="faq"><span class="nav-icon">📝</span><span>الأسئلة</span></button>
+        <button class="nav-item" data-panel="mfa"><span class="nav-icon">🔐</span><span>MFA</span></button>
         <button class="nav-item" data-panel="settings"><span class="nav-icon">⚙️</span><span>الطباعة</span></button>
       </div>
     </nav>
@@ -1508,6 +1509,15 @@ html.dark .card {
         <h3 style="font-size:14px;font-weight:800;color:var(--text);margin:30px 0 10px;">📋 قائمة اللوتات</h3>
         <button id="loadLotsListBtn" class="btn btn-ghost btn-block" style="margin-bottom:12px;">🔄 تحميل قائمة اللوتات</button>
         <div id="lotsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <!-- MFA / SECURITY -->
+      <section class="panel" id="panel-mfa">
+        <div class="panel-header">
+          <h1 class="panel-title"><span class="panel-title-icon">🔐</span><span>MFA / الأمان</span></h1>
+          <p class="panel-sub">Authentification à deux facteurs (TOTP) pour le compte administrateur. Sans application d'authentification, vous ne pourrez pas finaliser l'activation.</p>
+        </div>
+        <div id="mfaContent"><p class="muted">Chargement...</p></div>
       </section>
 
       <!-- SETTINGS -->
