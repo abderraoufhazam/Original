@@ -1462,7 +1462,8 @@ async function refresh() {
   // S4-22 — if this admin has a verified TOTP factor but the session is AAL1, require MFA before showing the dashboard.
   try {
     const aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal && aal.nextLevel === 'aal2') { showMfaChallenge(session); return; }
+    const lvl = (aal && aal.data) ? aal.data : aal;
+    if (lvl && lvl.nextLevel === 'aal2') { showMfaChallenge(session); return; }
   } catch (e) { /* if AAL check is unavailable, fall through (do not lock out) */ }
     const lp = $("loginPage"); if (lp) lp.classList.add("hidden");
   
