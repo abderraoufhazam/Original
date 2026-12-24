@@ -754,6 +754,19 @@ async function logDeniedAccess(req, reason, SUPABASE_URL, SERVICE_KEY, actor) {
   } catch (e) { /* never break the request on audit failure */ }
 }
 
+// S4-22 — MFA enforcement helpers (safe: only enforce when a verified TOTP factor is present and AAL is known as non-AAL2).
+function hasVerifiedTotpFactor(user) {
+  const f = (user && user.factors) || [];
+  return Array.isArray(f) && f.some(x => x.status === 'verified' && (x.factor_type === 'totp' || x.type === 'totp'));
+}
+function aalOf(token) {
+  try {
+    const p = String(token || '').split('.')[1]; if (!p) return null;
+    const b = Buffer.from(p, 'base64url').toString('utf8'); const claims = JSON.parse(b);
+    return (typeof claims.aal === 'string') ? claims.aal : null;
+  } catch (e) { return null; }
+}
+
 async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
   const raw = req.headers.authorization || (req.body && req.body.access_token) || '';
   const token = String(raw).replace(/^Bearer\s+/i, '').trim();
@@ -777,6 +790,8 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
 
   const svc = { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` };
 
+  const mfaEnforced = hasVerifiedTotpFactor(user) && aalOf(token) !== 'aal2';
+
   // 1) Ø¬Ø¯ÙˆÙ„ admins
   try {
     const adminRes = await fetch(
@@ -785,7 +800,10 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
     );
     if (adminRes.ok) {
       const rows = await adminRes.json();
-      if (Array.isArray(rows) && rows.length > 0) return { ok: true, user };
+      if (Array.isArray(rows) && rows.length > 0) {
+        if (mfaEnforced) { await logDeniedAccess(req, 'mfa_required', SUPABASE_URL, SERVICE_KEY, user.id); return { ok: false, code: 403, message: 'MFA requise (AAL2)' }; }
+        return { ok: true, user };
+      }
     }
   } catch (e) {
     console.warn('export: admins check failed', e);
@@ -793,7 +811,10 @@ async function requireAdminToken(req, SUPABASE_URL, SERVICE_KEY) {
 
   // 2) Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø§Ù„Ø§Ø­ØªÙŠØ§Ø·ÙŠØ©
   const email = String(user.email || '').toLowerCase().trim();
-  if (email && ADMIN_EMAILS.includes(email)) return { ok: true, user };
+  if (email && ADMIN_EMAILS.includes(email)) {
+    if (mfaEnforced) { await logDeniedAccess(req, 'mfa_required', SUPABASE_URL, SERVICE_KEY, user.id); return { ok: false, code: 403, message: 'MFA requise (AAL2)' }; }
+    return { ok: true, user };
+  }
 
   await logDeniedAccess(req, 'forbidden_not_admin', SUPABASE_URL, SERVICE_KEY, user.id);
   return { ok: false, code: 403, message: 'رفض الوصول' };

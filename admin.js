@@ -736,6 +736,47 @@ window.mfaUnenroll = async function(factorId) {
   } catch (e) { window.toast("Erreur : " + (e.message || "impossible de désactiver"), "error"); }
 };
 
+// S4-22 — MFA challenge (AAL2) overlay shown when an admin has a verified factor but the session is AAL1.
+function showMfaChallenge(session) {
+  const lp = $("loginPage"); if (lp) lp.classList.add("hidden");
+  const aa = $("adminApp"); if (aa) aa.classList.add("hidden");
+  const loader = $("adminLoadingScreen"); if (loader) loader.style.display = "none";
+  let box = $("mfaChallengeOverlay");
+  if (!box) { box = document.createElement("div"); box.id = "mfaChallengeOverlay"; box.style = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:9999;padding:16px;"; document.body.appendChild(box); }
+  box.innerHTML = `<div style="background:var(--bg,#fff);padding:24px;border-radius:16px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <h2 style="margin:0 0 8px;">Vérification en deux étapes</h2>
+    <p class="muted" style="font-size:13px;margin:0 0 14px;">Entrez le code à 6 chiffres de votre application d'authentification.</p>
+    <input id="mfaChallengeCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:20px;text-align:center;letter-spacing:5px;border-radius:10px;border:1px solid var(--border,#ccc);">
+    <div id="mfaChallengeError" style="font-size:12px;color:#e5484d;min-height:18px;margin:8px 0 0;"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button id="mfaChallengeCancel" class="btn btn-ghost" style="flex:1;">Déconnexion</button>
+      <button id="mfaChallengeVerify" class="btn btn-primary" style="flex:1;">Vérifier</button>
+    </div>
+  </div>`;
+  const doVerify = async () => {
+    const code = ($("mfaChallengeCode")?.value || "").trim();
+    const errEl = $("mfaChallengeError");
+    if (!/^\d{6}$/.test(code)) { if (errEl) errEl.textContent = "Code invalide (6 chiffres)"; return; }
+    if (errEl) errEl.textContent = "";
+    try {
+      const fl = await sb.auth.mfa.listFactors();
+      const factor = ((fl.data && (fl.data.totp || fl.data.all)) || []).find(f => f.status === 'verified');
+      if (!factor) throw new Error("Facteur introuvable");
+      const ch = await sb.auth.mfa.challenge({ factorId: factor.id });
+      if (ch.error) throw ch.error;
+      const vr = await sb.auth.mfa.verify({ factorId: factor.id, challengeId: ch.data.id, code });
+      if (vr.error) throw vr.error;
+      await sb.auth.refreshSession();
+      await auditMfa('mfa.challenge');
+      box.remove();
+      refresh();
+    } catch (err) { if (errEl) errEl.textContent = "Échec : " + (err.message || "code invalide"); }
+  };
+  $("mfaChallengeVerify").onclick = doVerify;
+  $("mfaChallengeCode").onkeydown = (ev) => { if (ev.key === "Enter") doVerify(); };
+  $("mfaChallengeCancel").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+}
+
 // ============================================================
 // FAQ
 // ============================================================
@@ -1418,6 +1459,11 @@ async function refresh() {
     const el = $("loginError"); if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">⛔ Ce compte n'est pas autorisé.</p>`; el.classList.remove("hidden"); }
     return;
   }
+  // S4-22 — if this admin has a verified TOTP factor but the session is AAL1, require MFA before showing the dashboard.
+  try {
+    const aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === 'aal2') { showMfaChallenge(session); return; }
+  } catch (e) { /* if AAL check is unavailable, fall through (do not lock out) */ }
     const lp = $("loginPage"); if (lp) lp.classList.add("hidden");
   
   // إظهار شاشة التحميل
