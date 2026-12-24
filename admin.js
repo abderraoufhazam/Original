@@ -766,7 +766,16 @@ function showMfaChallenge(session) {
       if (ch.error) throw ch.error;
       const vr = await sb.auth.mfa.verify({ factorId: factor.id, challengeId: ch.data.id, code });
       if (vr.error) throw vr.error;
-      await sb.auth.refreshSession();
+      // verify() returns the upgraded AAL2 session in `data`; persist it (or refresh if absent).
+      if (vr.data && vr.data.access_token && vr.data.refresh_token) {
+        await sb.auth.setSession({ access_token: vr.data.access_token, refresh_token: vr.data.refresh_token });
+      } else {
+        await sb.auth.refreshSession();
+      }
+      // Confirm AAL2 before closing the overlay (prevents an endless loop).
+      const aalAfter = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      const lvlAfter = (aalAfter && aalAfter.data) ? aalAfter.data : aalAfter;
+      if (!lvlAfter || lvlAfter.currentLevel !== 'aal2') { throw new Error("Session AAL2 non confirmée — réessayez"); }
       await auditMfa('mfa.challenge');
       box.remove();
       refresh();
