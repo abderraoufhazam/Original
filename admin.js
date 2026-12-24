@@ -1472,7 +1472,8 @@ async function refresh() {
   try {
     const aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     const lvl = (aal && aal.data) ? aal.data : aal;
-    if (lvl && lvl.nextLevel === 'aal2') { showMfaChallenge(session); return; }
+    // Require MFA only when the current session is NOT already AAL2 (and a verified factor exists).
+    if (lvl && lvl.currentLevel !== 'aal2' && lvl.nextLevel === 'aal2') { showMfaChallenge(session); return; }
   } catch (e) { /* if AAL check is unavailable, fall through (do not lock out) */ }
     const lp = $("loginPage"); if (lp) lp.classList.add("hidden");
   
