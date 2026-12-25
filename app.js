@@ -495,28 +495,34 @@ function renderPremiumOriginal(data) {
     p.expiry_date ? detailRow("⏰", t("expirationLabel"), p.expiry_date) : ""
   ].join("");
   show("success", `
-    <div class="authenticity-hero">
-      <div class="authenticity-check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="authenticity-result">${escapeHtml(t("originalTitle"))} 100%</div>
-      <div class="authenticity-sub">🕒 ${escapeHtml(t("verifiedOn"))}: ${escapeHtml(new Date().toLocaleString())}</div>
+    <div class="premium">
+      <div class="p-head">
+        <div class="p-check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="p-head-text">
+          <div class="p-title">${escapeHtml(t("originalTitle"))} 100%</div>
+          <div class="p-date">🕒 ${escapeHtml(t("verifiedOn"))}: ${escapeHtml(new Date().toLocaleString())}</div>
+        </div>
+      </div>
+      <div class="p-identity">
+        ${p.logo_url ? `<img class="p-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="">` : ""}
+        <div class="p-names">
+          ${p.brand ? `<div class="p-brand">${escapeHtml(p.brand)}</div>` : ""}
+          ${p.product_name ? `<div class="p-product">${escapeHtml(p.product_name)}</div>` : ""}
+        </div>
+        ${p.product_image ? `<img class="p-img" src="${escapeHtml(safeUrlX(p.product_image))}" alt="">` : ""}
+      </div>
+      <div class="p-thanks">${escapeHtml(thank)}</div>
+      ${contactHtml}
+      <div class="p-actions">
+        <button type="button" class="proof-action proof-download" id="proofDownload"><span>⬇️</span><span>${escapeHtml(t("downloadProof"))}</span></button>
+        <button type="button" class="proof-action proof-share" id="proofShare"><span>📤</span><span>${escapeHtml(t("shareProof"))}</span></button>
+      </div>
+      <div class="share-link-box">
+        <input class="share-link-input" id="shareLinkInput" readonly value="${escapeHtml(shareUrl)}">
+        <button type="button" class="share-link-copy" id="shareLinkCopy">${escapeHtml(t("copyLink"))}</button>
+      </div>
+      ${detailsHtml ? `<details class="p-details"><summary>📋 ${escapeHtml(t("detailsLabel"))}</summary><div class="card-details">${detailsHtml}</div></details>` : ""}
     </div>
-    <div class="company-block">
-      ${p.logo_url ? `<img class="company-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="${escapeHtml(p.brand || "")}">` : ""}
-      ${p.brand ? `<div class="company-name">${escapeHtml(p.brand)}</div>` : ""}
-      ${p.product_name ? `<div class="company-product">${escapeHtml(p.product_name)}</div>` : ""}
-    </div>
-    ${p.product_image ? `<div class="product-image-wrap"><img class="product-image" src="${escapeHtml(safeUrlX(p.product_image))}" alt=""></div>` : ""}
-    <div class="thank-you">${escapeHtml(thank)}</div>
-    ${contactHtml}
-    <div class="proof-actions">
-      <button type="button" class="proof-action proof-download" id="proofDownload"><span>⬇️</span><span>${escapeHtml(t("downloadProof"))}</span></button>
-      <button type="button" class="proof-action proof-share" id="proofShare"><span>📤</span><span>${escapeHtml(t("shareProof"))}</span></button>
-    </div>
-    <div class="share-link-box">
-      <input class="share-link-input" id="shareLinkInput" readonly value="${escapeHtml(shareUrl)}">
-      <button type="button" class="share-link-copy" id="shareLinkCopy">${escapeHtml(t("copyLink"))}</button>
-    </div>
-    ${detailsHtml ? `<div class="card-details">${detailsHtml}</div>` : ""}
   `);
   setTimeout(() => {
     const dl = document.getElementById("proofDownload"); if (dl) dl.onclick = () => downloadProof(p, shareUrl, thank);
