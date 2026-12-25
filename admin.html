@@ -1069,18 +1069,18 @@ html.dark .card {
             </label>
           </div>
 
-          <h3 style="margin:22px 0 10px;font-size:14px;font-weight:800;color:var(--text);">📱 Réseaux sociaux (optionnel)</h3>
-          <div class="form-grid">
-            <input id="instagram_url" placeholder="📷 Instagram">
-            <input id="facebook_url" placeholder="📘 Facebook">
-            <input id="tiktok_url" placeholder="🎵 TikTok" class="full">
-          </div>
-
           <h3 style="margin:22px 0 10px;font-size:14px;font-weight:800;color:var(--text);">📞 Contact (optionnel)</h3>
           <div class="form-grid">
-            <input id="whatsapp" placeholder="WhatsApp (ex: +213555123456)">
-            <input id="website_url" placeholder="Site officiel (https://)">
-            <input id="reorder_url" placeholder="Lien de réapprovisionnement (https://)" class="full">
+            <div class="field-toggle"><input id="whatsapp" placeholder="WhatsApp (ex: +213555123456)"><label><input type="checkbox" id="show_whatsapp" checked> إظهار</label></div>
+            <div class="field-toggle"><input id="website_url" placeholder="Site officiel (https://)"><label><input type="checkbox" id="show_website_url" checked> إظهار</label></div>
+            <div class="field-toggle"><input id="reorder_url" placeholder="Lien de réapprovisionnement (https://)"><label><input type="checkbox" id="show_reorder_url" checked> إظهار</label></div>
+          </div>
+
+          <h3 style="margin:22px 0 10px;font-size:14px;font-weight:800;color:var(--text);">📱 Réseaux sociaux (optionnel)</h3>
+          <div class="form-grid">
+            <div class="field-toggle"><input id="instagram_url" placeholder="📷 Instagram"><label><input type="checkbox" id="show_instagram" checked> إظهار</label></div>
+            <div class="field-toggle"><input id="facebook_url" placeholder="📘 Facebook"><label><input type="checkbox" id="show_facebook" checked> إظهار</label></div>
+            <div class="field-toggle"><input id="tiktok_url" placeholder="🎵 TikTok"><label><input type="checkbox" id="show_tiktok" checked> إظهار</label></div>
           </div>
 
           <button id="createBtn" class="btn btn-primary btn-block" style="margin-top:20px;">CRÉER LE LOT</button>

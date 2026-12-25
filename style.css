@@ -1345,6 +1345,9 @@ hr { border: 0; border-top: 1px solid var(--border-soft); margin: 28px 0 !import
 }
 .form-grid input { margin: 0 !important; }
 .form-grid .full { grid-column: 1 / -1; }
+.field-toggle { display: flex; flex-direction: column; gap: 6px; }
+.field-toggle label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted, #64748b); cursor: pointer; }
+.field-toggle input[type="checkbox"] { width: auto; margin: 0; }
 
 @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
 

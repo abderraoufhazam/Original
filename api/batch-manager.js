@@ -102,6 +102,9 @@ function sanitizeUrl(u) {
   if (/^https?:\/\//i.test(s)) return s.slice(0, 500);
   return null;
 }
+function showFlag(v) {
+  return !(v === false || v === 'false' || v === '0' || v === 0);
+}
 
 async function handleUpdateLot(req, res) {
   try {
@@ -109,6 +112,7 @@ async function handleUpdateLot(req, res) {
       lot, brand, product_name, reference, manufacture_date, expiry_date,
       description, product_image, logo_url, instagram_url, facebook_url, tiktok_url,
       whatsapp, website_url, reorder_url,
+      show_whatsapp, show_website_url, show_reorder_url, show_instagram, show_facebook, show_tiktok,
       access_token
     } = req.body || {};
 
@@ -170,7 +174,13 @@ async function handleUpdateLot(req, res) {
       tiktok_url: tiktok_url || null,
       whatsapp: (whatsapp || '').replace(/[^0-9+]/g, '').slice(0, 20) || null,
       website_url: sanitizeUrl(website_url),
-      reorder_url: sanitizeUrl(reorder_url)
+      reorder_url: sanitizeUrl(reorder_url),
+      show_whatsapp: showFlag(show_whatsapp),
+      show_website_url: showFlag(show_website_url),
+      show_reorder_url: showFlag(show_reorder_url),
+      show_instagram: showFlag(show_instagram),
+      show_facebook: showFlag(show_facebook),
+      show_tiktok: showFlag(show_tiktok)
     };
 
     // 🔒 S3: نطاق PATCH — المالك: lot + user_id؛ الأدمن: lot + brand
@@ -212,6 +222,7 @@ async function handleCreate(req, res) {
       manufacture_date, expiry_date, product_image, logo_url,
       instagram_url, facebook_url, tiktok_url, description,
       whatsapp, website_url, reorder_url,
+      show_whatsapp, show_website_url, show_reorder_url, show_instagram, show_facebook, show_tiktok,
       quantity, access_token, initial_status, brand_user_id
     } = req.body || {};
 
@@ -353,6 +364,12 @@ async function handleCreate(req, res) {
         whatsapp: (whatsapp || '').replace(/[^0-9+]/g, '').slice(0, 20) || null,
         website_url: sanitizeUrl(website_url),
         reorder_url: sanitizeUrl(reorder_url),
+        show_whatsapp: showFlag(show_whatsapp),
+        show_website_url: showFlag(show_website_url),
+        show_reorder_url: showFlag(show_reorder_url),
+        show_instagram: showFlag(show_instagram),
+        show_facebook: showFlag(show_facebook),
+        show_tiktok: showFlag(show_tiktok),
         description: description?.trim() || null
       });
     }
