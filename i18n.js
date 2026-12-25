@@ -46,7 +46,7 @@ const TRANSLATIONS = {
     thankYouDefault: "Merci de votre confiance. Nous nous engageons à vous offrir des produits authentiques de la plus haute qualité.",
     shareUsedStatus: "Ce code a été vérifié avec succès.",
     shareNotVerified: "Ce code n'a pas encore été vérifié.",
-    whatsappPrefill: "Bonjour, j'ai vérifié l'un de vos produits via ORDIZ et je souhaite vous contacter au sujet du produit.",
+    whatsappPrefill: "Bonjour, j'ai acheté l'un de vos produits et je souhaite vous contacter au sujet du produit.",
 
     feedbackTitle: "⭐ Notez ce produit",
     feedbackSubtitle: "Votre avis compte pour nous.",
@@ -133,7 +133,7 @@ const TRANSLATIONS = {
     thankYouDefault: "شكراً لثقتكم بمنتجاتنا. اختياركم لنا يسعدنا، ونسعى دائماً لتقديم الأفضل لكم.",
     shareUsedStatus: "تم التحقق من هذا الرمز بنجاح.",
     shareNotVerified: "لم يتم التحقق من هذا الرمز بعد.",
-    whatsappPrefill: "مرحباً، قمت بالتحقق من أحد منتجاتكم عبر ORDIZ، وأرغب في التواصل معكم بخصوص المنتج.",
+    whatsappPrefill: "مرحباً، اشتريت أحد منتجاتكم وأرغب في التواصل معكم بخصوص المنتج.",
 
     feedbackTitle: "⭐ قيّم هذا المنتج",
     feedbackSubtitle: "رأيك يهمنا.",
@@ -220,7 +220,7 @@ const TRANSLATIONS = {
     thankYouDefault: "Thank you for your trust. We are committed to providing you with authentic products of the highest quality.",
     shareUsedStatus: "This code has been successfully verified.",
     shareNotVerified: "This code has not been verified yet.",
-    whatsappPrefill: "Hello, I verified one of your products via ORDIZ and I would like to contact you regarding the product.",
+    whatsappPrefill: "Hello, I purchased one of your products and I would like to contact you regarding the product.",
 
     feedbackTitle: "⭐ Rate this product",
     feedbackSubtitle: "Your opinion matters to us.",
