@@ -265,24 +265,6 @@
       .h-fake{background:#fee2e2;color:#b91c1c}
 
 </style>
-    <div id="resultModal" class="result-modal hidden">
-      <div class="result-modal-backdrop" onclick="window.closeResultModal()"></div>
-      <div class="result-modal-box">
-        <button type="button" class="result-modal-close" onclick="window.closeResultModal()" aria-label="إغلاق">✕</button>
-        <div id="result" class="result"></div>
-      </div>
-    </div>
-
-    <div id="historyModal" class="history-modal hidden">
-      <div class="history-modal-backdrop" onclick="window.closeHistoryModal()"></div>
-      <div class="history-modal-box">
-        <button type="button" class="history-modal-close" onclick="window.closeHistoryModal()" aria-label="إغلاق">✕</button>
-        <h2 class="history-modal-title">🕘 التحققات السابقة</h2>
-        <p class="history-modal-sub">آخر 10 تحققات على هذا الجهاز</p>
-        <div id="historyList"></div>
-      </div>
-    </div>
-
     <div id="feedbackSection" class="feedback-section hidden">
       <h3 data-i18n="feedbackTitle">⭐ Notez ce produit</h3>
       <p class="muted" data-i18n="feedbackSubtitle">Votre avis compte pour nous.</p>
@@ -315,6 +297,24 @@
     <div id="offlineHistoryList" class="offline-history-list"></div>
     <p class="offline-history-note">يتم حفظ آخر 5 تحققات على جهازك فقط</p>
   </section>
+
+  <div id="resultModal" class="result-modal hidden">
+    <div class="result-modal-backdrop" onclick="window.closeResultModal()"></div>
+    <div class="result-modal-box">
+      <button type="button" class="result-modal-close" onclick="window.closeResultModal()" aria-label="إغلاق">✕</button>
+      <div id="result" class="result"></div>
+    </div>
+  </div>
+
+  <div id="historyModal" class="history-modal hidden">
+    <div class="history-modal-backdrop" onclick="window.closeHistoryModal()"></div>
+    <div class="history-modal-box">
+      <button type="button" class="history-modal-close" onclick="window.closeHistoryModal()" aria-label="إغلاق">✕</button>
+      <h2 class="history-modal-title">🕘 التحققات السابقة</h2>
+      <p class="history-modal-sub">آخر 10 تحققات على هذا الجهاز</p>
+      <div id="historyList"></div>
+    </div>
+  </div>
 </main>
 
 <button id="chatFab" class="chat-fab" aria-label="Assistant">💬</button>
