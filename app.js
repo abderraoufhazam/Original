@@ -503,12 +503,11 @@ function renderPremiumOriginal(data) {
         </div>
       </div>
       <div class="p-identity">
-        ${p.logo_url ? `<img class="p-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="">` : ""}
         <div class="p-names">
           ${p.brand ? `<div class="p-brand">${escapeHtml(p.brand)}</div>` : ""}
           ${p.product_name ? `<div class="p-product">${escapeHtml(p.product_name)}</div>` : ""}
         </div>
-        ${p.product_image ? `<img class="p-img" src="${escapeHtml(safeUrlX(p.product_image))}" alt="">` : ""}
+        ${(p.logo_url || p.product_image) ? `<div class="p-media">${p.logo_url ? `<img class="p-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="">` : ""}${p.product_image ? `<img class="p-img" src="${escapeHtml(safeUrlX(p.product_image))}" alt="">` : ""}</div>` : ""}
       </div>
       <div class="p-thanks">${escapeHtml(thank)}</div>
       ${contactHtml}
