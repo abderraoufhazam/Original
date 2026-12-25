@@ -113,6 +113,7 @@ async function handleUpdateLot(req, res) {
       description, product_image, logo_url, instagram_url, facebook_url, tiktok_url,
       whatsapp, website_url, reorder_url,
       show_whatsapp, show_website_url, show_reorder_url, show_instagram, show_facebook, show_tiktok,
+      show_brand, show_product_name, show_logo, show_product_image, show_reference, show_thank_you, show_manufacture_date, show_expiry_date,
       access_token
     } = req.body || {};
 
@@ -180,7 +181,15 @@ async function handleUpdateLot(req, res) {
       show_reorder_url: showFlag(show_reorder_url),
       show_instagram: showFlag(show_instagram),
       show_facebook: showFlag(show_facebook),
-      show_tiktok: showFlag(show_tiktok)
+      show_tiktok: showFlag(show_tiktok),
+      show_brand: showFlag(show_brand),
+      show_product_name: showFlag(show_product_name),
+      show_logo: showFlag(show_logo),
+      show_product_image: showFlag(show_product_image),
+      show_reference: showFlag(show_reference),
+      show_thank_you: showFlag(show_thank_you),
+      show_manufacture_date: showFlag(show_manufacture_date),
+      show_expiry_date: showFlag(show_expiry_date)
     };
 
     // 🔒 S3: نطاق PATCH — المالك: lot + user_id؛ الأدمن: lot + brand
@@ -223,6 +232,7 @@ async function handleCreate(req, res) {
       instagram_url, facebook_url, tiktok_url, description,
       whatsapp, website_url, reorder_url,
       show_whatsapp, show_website_url, show_reorder_url, show_instagram, show_facebook, show_tiktok,
+      show_brand, show_product_name, show_logo, show_product_image, show_reference, show_thank_you, show_manufacture_date, show_expiry_date,
       quantity, access_token, initial_status, brand_user_id
     } = req.body || {};
 
@@ -370,6 +380,14 @@ async function handleCreate(req, res) {
         show_instagram: showFlag(show_instagram),
         show_facebook: showFlag(show_facebook),
         show_tiktok: showFlag(show_tiktok),
+        show_brand: showFlag(show_brand),
+        show_product_name: showFlag(show_product_name),
+        show_logo: showFlag(show_logo),
+        show_product_image: showFlag(show_product_image),
+        show_reference: showFlag(show_reference),
+        show_thank_you: showFlag(show_thank_you),
+        show_manufacture_date: showFlag(show_manufacture_date),
+        show_expiry_date: showFlag(show_expiry_date),
         description: description?.trim() || null
       });
     }

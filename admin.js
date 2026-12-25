@@ -1712,6 +1712,10 @@ const lotValue = $("lot").value.trim();
         show_whatsapp: $("show_whatsapp").checked, show_website_url: $("show_website_url").checked,
         show_reorder_url: $("show_reorder_url").checked, show_instagram: $("show_instagram").checked,
         show_facebook: $("show_facebook").checked, show_tiktok: $("show_tiktok").checked,
+        show_brand: $("show_brand").checked, show_product_name: $("show_product_name").checked,
+        show_reference: $("show_reference").checked, show_logo: $("show_logo").checked,
+        show_product_image: $("show_product_image").checked, show_thank_you: $("show_thank_you").checked,
+        show_manufacture_date: $("show_manufacture_date").checked, show_expiry_date: $("show_expiry_date").checked,
         description: $("description").value.trim() || null, quantity: qty, initial_status: initialStatus,
         access_token: session.access_token
       })
@@ -1824,7 +1828,7 @@ if (_llb) _llb.onclick = async () => {
   while (true) {
     const { data, error } = await sb
       .from("qr_codes")
-      .select("id,secret_status,brand,lot,logo_url,product_name,reference,manufacture_date,expiry_date,description,product_image,instagram_url,facebook_url,tiktok_url,whatsapp,website_url,reorder_url,show_whatsapp,show_website_url,show_reorder_url,show_instagram,show_facebook,show_tiktok")
+      .select("id,secret_status,brand,lot,logo_url,product_name,reference,manufacture_date,expiry_date,description,product_image,instagram_url,facebook_url,tiktok_url,whatsapp,website_url,reorder_url,show_whatsapp,show_website_url,show_reorder_url,show_instagram,show_facebook,show_tiktok,show_brand,show_product_name,show_logo,show_product_image,show_reference,show_thank_you,show_manufacture_date,show_expiry_date")
       .eq("lot", lot)
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
@@ -1884,6 +1888,17 @@ if (_llb) _llb.onclick = async () => {
         <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">Facebook</label><input id="editFacebook" value="${ev(meta.facebook_url)}" placeholder="https://facebook.com/..."><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px;"><input type="checkbox" id="editShowFacebook" ${meta.show_facebook !== false ? "checked" : ""}> إظهار</label></div>
         <div style="grid-column:1/-1;"><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">TikTok</label><input id="editTiktok" value="${ev(meta.tiktok_url)}" placeholder="https://tiktok.com/@..."><label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:4px;"><input type="checkbox" id="editShowTiktok" ${meta.show_tiktok !== false ? "checked" : ""}> إظهار</label></div>
       </div>
+      <h3 style="margin:14px 0 10px;font-size:13px;font-weight:800;color:var(--text);">👁 إظهار في نتيجة التحقق</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowBrand" ${meta.show_brand !== false ? "checked" : ""}> اسم الشركة</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowProductName" ${meta.show_product_name !== false ? "checked" : ""}> اسم المنتج</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowReference" ${meta.show_reference !== false ? "checked" : ""}> المرجع</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowLogo" ${meta.show_logo !== false ? "checked" : ""}> الشعار</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowProductImage" ${meta.show_product_image !== false ? "checked" : ""}> صورة المنتج</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowThankYou" ${meta.show_thank_you !== false ? "checked" : ""}> رسالة الشكر</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowManufactureDate" ${meta.show_manufacture_date !== false ? "checked" : ""}> تاريخ الإنتاج</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-tertiary);"><input type="checkbox" id="editShowExpiryDate" ${meta.show_expiry_date !== false ? "checked" : ""}> تاريخ الانتهاء</label>
+      </div>
       <button id="saveLotBtn" class="btn btn-primary btn-block" style="margin-top:12px;">💾 حفظ التعديلات</button>
     </div>`;
 
@@ -1917,6 +1932,14 @@ if (_llb) _llb.onclick = async () => {
           show_instagram: $("editShowInstagram").checked,
           show_facebook: $("editShowFacebook").checked,
           show_tiktok: $("editShowTiktok").checked,
+          show_brand: $("editShowBrand").checked,
+          show_product_name: $("editShowProductName").checked,
+          show_reference: $("editShowReference").checked,
+          show_logo: $("editShowLogo").checked,
+          show_product_image: $("editShowProductImage").checked,
+          show_thank_you: $("editShowThankYou").checked,
+          show_manufacture_date: $("editShowManufactureDate").checked,
+          show_expiry_date: $("editShowExpiryDate").checked,
           access_token: session.access_token
         })
       });

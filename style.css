@@ -1348,6 +1348,9 @@ hr { border: 0; border-top: 1px solid var(--border-soft); margin: 28px 0 !import
 .field-toggle { display: flex; flex-direction: column; gap: 6px; }
 .field-toggle label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted, #64748b); cursor: pointer; }
 .field-toggle input[type="checkbox"] { width: auto; margin: 0; }
+.show-flags { display: flex; flex-wrap: wrap; gap: 10px; }
+.show-flags label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b); cursor: pointer; background: var(--bg-secondary, #f8fafc); border: 1px solid var(--border, #e5e7eb); border-radius: 8px; padding: 7px 10px; }
+.show-flags input[type="checkbox"] { width: auto; margin: 0; }
 
 @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
 
