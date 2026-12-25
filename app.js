@@ -489,7 +489,6 @@ function renderPremiumOriginal(data) {
   const thank = pickThankYou(p);
   const contactHtml = buildContactButtons(p);
   const detailsHtml = [
-    p.reference ? detailRow("🔖", t("referenceLabel"), p.reference) : "",
     p.manufacture_date ? detailRow("📅", t("fabricationLabel"), p.manufacture_date) : "",
     p.expiry_date ? detailRow("⏰", t("expirationLabel"), p.expiry_date) : ""
   ].join("");
@@ -510,6 +509,7 @@ function renderPremiumOriginal(data) {
         ${(p.logo_url || p.product_image) ? `<div class="p-media">${p.logo_url ? `<img class="p-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="">` : ""}${p.product_image ? `<img class="p-img" src="${escapeHtml(safeUrlX(p.product_image))}" alt="">` : ""}</div>` : ""}
       </div>
       <div class="p-thanks">${escapeHtml(thank)}</div>
+      ${p.reference ? `<div class="p-reference"><span class="p-ref-label">${escapeHtml(t("productLabel"))}</span><span class="p-ref-value">${escapeHtml(p.reference)}</span></div>` : ""}
       ${contactHtml}
       <div class="p-actions">
         <button type="button" class="proof-action proof-download" id="proofDownload"><span>⬇️</span><span>${escapeHtml(t("downloadProof"))}</span></button>
