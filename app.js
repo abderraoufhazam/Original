@@ -490,7 +490,6 @@ function renderPremiumOriginal(data) {
   const contactHtml = buildContactButtons(p);
   const detailsHtml = [
     p.reference ? detailRow("🔖", t("referenceLabel"), p.reference) : "",
-    p.lot ? detailRow("📦", t("lotLabel"), p.lot) : "",
     p.manufacture_date ? detailRow("📅", t("fabricationLabel"), p.manufacture_date) : "",
     p.expiry_date ? detailRow("⏰", t("expirationLabel"), p.expiry_date) : ""
   ].join("");
@@ -516,10 +515,6 @@ function renderPremiumOriginal(data) {
       <div class="p-actions">
         <button type="button" class="proof-action proof-download" id="proofDownload"><span>⬇️</span><span>${escapeHtml(t("downloadProof"))}</span></button>
         <button type="button" class="proof-action proof-share" id="proofShare"><span>📤</span><span>${escapeHtml(t("shareProof"))}</span></button>
-      </div>
-      <div class="share-link-box">
-        <input class="share-link-input" id="shareLinkInput" readonly value="${escapeHtml(shareUrl)}">
-        <button type="button" class="share-link-copy" id="shareLinkCopy">${escapeHtml(t("copyLink"))}</button>
       </div>
       ${detailsHtml ? `<details class="p-details"><summary>📋 ${escapeHtml(t("detailsLabel"))}</summary><div class="card-details">${detailsHtml}</div></details>` : ""}
     </div>

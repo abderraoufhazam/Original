@@ -16,16 +16,16 @@
 .p-check svg { width: 22px; height: 22px; }
 .p-head-text { flex: 1; min-width: 0; }
 .p-title { font-size: 18px; font-weight: 900; color: #16a34a; line-height: 1.15; }
-.p-date { font-size: 11px; color: var(--text-muted, #64748b); }
+.p-date { font-size: 11px; color: #64748b; }
 @keyframes pop-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* Identity: logo + names + product image in one horizontal row */
 .p-identity { display: flex; align-items: center; gap: 10px; }
-.p-logo { max-width: 60px; max-height: 44px; width: auto; height: auto; object-fit: contain; flex-shrink: 0; }
-.p-img { max-width: 74px; max-height: 56px; width: auto; height: auto; object-fit: contain; border-radius: 8px; flex-shrink: 0; box-shadow: 0 4px 12px -6px rgba(0,0,0,.3); }
+.p-logo { max-width: 96px; max-height: 64px; width: auto; height: auto; object-fit: contain; flex-shrink: 0; }
+.p-img { max-width: 112px; max-height: 86px; width: auto; height: auto; object-fit: contain; border-radius: 10px; flex-shrink: 0; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); }
 .p-names { flex: 1; min-width: 0; }
-.p-brand { font-size: 16px; font-weight: 900; color: var(--text, #0f172a); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
-.p-product { font-size: 12.5px; font-weight: 600; color: var(--text-muted, #475569); line-height: 1.25; }
+.p-brand { font-size: 19px; font-weight: 900; color: #0f172a; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; -webkit-text-stroke: .4px rgba(15,23,42,.6); }
+.p-product { font-size: 13px; font-weight: 600; color: #475569; line-height: 1.25; }
 
 /* Thank-you (compact) */
 .p-thanks {
@@ -85,8 +85,8 @@
 .p-details summary::-webkit-details-marker { display: none; }
 .card-details { padding-top: 4px; }
 .card-detail-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
-.card-detail-label { color: var(--text-muted, #64748b); flex-shrink: 0; }
-.card-detail-value { font-weight: 700; color: var(--text, #0f172a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-detail-label { color: #64748b; flex-shrink: 0; }
+.card-detail-value { font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Downloadable proof card (fixed-width, white, for html2canvas) */
 #proofCard {

@@ -5,15 +5,15 @@
 .how-to-box {
   margin: 16px 0 14px;
   padding: 14px 16px;
-  background: var(--bg-secondary, #f8fafc);
-  border: 1px solid var(--border, #e5e7eb);
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
   border-radius: 14px;
   text-align: start;
 }
 .how-to-title {
   font-size: 14px;
   font-weight: 800;
-  color: var(--text, #0f172a);
+  color: #0f172a;
   margin: 0 0 10px;
 }
 .how-to-steps {
@@ -30,7 +30,7 @@
   counter-increment: howto;
   font-size: 13px;
   line-height: 1.6;
-  color: var(--text-muted, #475569);
+  color: #334155;
   padding-inline-start: 30px;
 }
 .how-to-steps li::before {
@@ -52,7 +52,7 @@
 .code-hint {
   margin: 8px 2px 4px;
   font-size: 12px;
-  color: var(--text-muted, #64748b);
+  color: #475569;
   text-align: start;
 }
 
