@@ -1,0 +1,105 @@
+/* ORDIZ — Consumer Verification Redesign (S4-25)
+   Isolated stylesheet; safe to remove for rollback. */
+
+/* ==== How-to instructions on the verify page ==== */
+.how-to-box {
+  margin: 16px 0 14px;
+  padding: 14px 16px;
+  background: var(--bg-secondary, #f8fafc);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  text-align: start;
+}
+.how-to-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text, #0f172a);
+  margin: 0 0 10px;
+}
+.how-to-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: howto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.how-to-steps li {
+  position: relative;
+  counter-increment: howto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted, #475569);
+  padding-inline-start: 30px;
+}
+.how-to-steps li::before {
+  content: counter(howto);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary, #16A96B);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.code-hint {
+  margin: 8px 2px 4px;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+  text-align: start;
+}
+
+/* ==== Verification date on the success card ==== */
+.verify-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #15803d;
+  font-weight: 700;
+  margin: 8px 0 4px;
+}
+
+/* ==== Report reason (why the report screen opened) ==== */
+.wilaya-report-reason {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1.5px solid rgba(245, 158, 11, 0.5);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #92400e;
+  line-height: 1.6;
+  text-align: start;
+}
+.wilaya-report-reason.hidden { display: none; }
+
+/* ==== AI badge (status only — never blocks manual entry) ==== */
+.wilaya-ai-result .wilaya-ai-badge {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ==== Bigger, clearer verify button ==== */
+#verifyBtn {
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+/* ==== Code input clarity ==== */
+#code {
+  font-size: 20px;
+  letter-spacing: 2px;
+  text-align: center;
+  font-weight: 700;
+}

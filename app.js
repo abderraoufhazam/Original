@@ -169,7 +169,7 @@ function loadOfflineHistory() {
 // ============================================================
 // WILAYA MODAL
 // ============================================================
-function openWilayaModal() {
+function openWilayaModal(reason) {
   if (!wilayaModal) return;
   wilayaModal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
@@ -178,9 +178,17 @@ function openWilayaModal() {
   if (wilayaDescription) wilayaDescription.value = "";
   if (wilayaBrand) wilayaBrand.value = "";
   if (wilayaProductName) wilayaProductName.value = "";
-  if (wilayaMsg) wilayaMsg.classList.add("hidden");
+  if (wilayaMsg) { wilayaMsg.classList.add("hidden"); wilayaMsg.textContent = ""; }
   if (wilayaAiResult) wilayaAiResult.classList.add("hidden");
   if (wilayaAiLoading) wilayaAiLoading.classList.add("hidden");
+  const badge = document.getElementById("wilayaAiBadge"); if (badge) badge.textContent = "";
+  const reasonEl = document.getElementById("wilayaReportReason");
+  if (reasonEl) {
+    const keyMap = { used: "reportReasonUsed", not_found: "reportReasonNotFound", invalid: "reportReasonInvalid" };
+    const key = keyMap[reason] || null;
+    if (key) { reasonEl.textContent = "⚠️ " + t(key); reasonEl.classList.remove("hidden"); }
+    else { reasonEl.classList.add("hidden"); }
+  }
   removeImage();
 }
 
@@ -229,7 +237,7 @@ removeImage();
 async function analyzeImageWithAI(dataUrl) {
   if (wilayaAiLoading) wilayaAiLoading.classList.remove("hidden");
   if (wilayaAiResult) wilayaAiResult.classList.add("hidden");
-  if (wilayaMsg) wilayaMsg.classList.add("hidden");
+  const badge = document.getElementById("wilayaAiBadge");
 
   try {
     const res = await fetch("/api/ai?mode=analyze", {
@@ -237,106 +245,30 @@ async function analyzeImageWithAI(dataUrl) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ image: dataUrl })
     });
-
-    if (!res.ok) {
-      throw new Error("HTTP error " + res.status);
-    }
-
+    if (!res.ok) throw new Error("HTTP error " + res.status);
     const data = await res.json();
+    if (!data || typeof data !== "object") throw new Error("Invalid response format");
 
-    // ✅ التحقق الصارم من البيانات قبل استخدامها
-    if (!data || typeof data !== 'object') {
-      throw new Error("Invalid response format");
-    }
-
-    if (data.status === "OK" && data.brand !== undefined) {
-      const brandSelect = document.getElementById("wilayaBrand");
-      const detectedBrand = (data.brand || "").trim();
-      
-      if (detectedBrand && brandSelect) {
-        const options = brandSelect.options ? Array.from(brandSelect.options) : [];
-        const match = options.find(o => o.value.toLowerCase() === detectedBrand.toLowerCase());
-        
-        if (match) {
-          brandSelect.value = match.value;
-        } else {
-          const newOpt = document.createElement("option");
-          newOpt.value = detectedBrand;
-          newOpt.textContent = detectedBrand;
-          brandSelect.appendChild(newOpt);
-          brandSelect.value = detectedBrand;
-        }
-      }
-      
-      if (wilayaProductName) wilayaProductName.value = data.product_name || "";
-      if (wilayaDescription) wilayaDescription.value = data.description || "";
+    if (data.status === "OK") {
+      const brand = (data.brand || "").trim();
+      const productName = (data.product_name || "").trim();
+      const desc = (data.description || "").trim();
+      if (brand && wilayaBrand) wilayaBrand.value = brand;
+      if (productName && wilayaProductName) wilayaProductName.value = productName;
+      if (desc && wilayaDescription) wilayaDescription.value = desc;
+      const partial = !brand || !productName || !desc;
+      if (badge) badge.textContent = partial ? ("✨ " + t("aiPartial")) : ("✨ " + t("aiSuccess"));
       if (wilayaAiResult) wilayaAiResult.classList.remove("hidden");
-      // ✅ عرض ملاحظة حمراء متحركة تحت حقل العلامة التجارية
-      const brandInput = document.getElementById("wilayaBrand");
-      if (brandInput) {
-        // إزالة أي ملاحظة قديمة
-        const oldNote = document.querySelector(".ai-hint-note");
-        if (oldNote) oldNote.remove();
-
-        // إنشاء الملاحظة الجديدة
-        const note = document.createElement("div");
-        note.className = "ai-hint-note";
-        note.style.cssText = `
-          margin-top: 8px;
-          padding: 10px 14px;
-          background: rgba(220, 38, 38, 0.15);
-          border: 1.5px solid rgba(220, 38, 38, 0.5);
-          border-radius: 10px;
-          font-size: 12.5px;
-          color: #fca5a5;
-          font-weight: 700;
-          line-height: 1.5;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          animation: noteShake 0.6s ease-in-out;
-        `;
-        note.innerHTML = `
-          <span style="font-size: 18px;">⚠️</span>
-          <span>يرجى مراجعة اسم العلامة التجارية وتصحيحه إذا كان مخطئاً.</span>
-        `;
-
-        // إضافة حركة النبض/الاهتزاز
-        const style = document.createElement('style');
-        style.textContent = `
-          @keyframes noteShake {
-            0%, 100% { transform: translateX(0); }
-            20% { transform: translateX(-5px); }
-            40% { transform: translateX(5px); }
-            60% { transform: translateX(-3px); }
-            80% { transform: translateX(3px); }
-          }
-        `;
-        if (!document.querySelector('#noteShakeStyle')) {
-          style.id = 'noteShakeStyle';
-          document.head.appendChild(style);
-        }
-
-        // ✅ إضافة الملاحظة تحت حقل الإدخال مباشرة
-        brandInput.insertAdjacentElement('afterend', note);
-      }
-      
     } else {
-      // ⚠️ فشل التحليل (لكن الـ API رد)
-      console.warn("AI Analysis Failed:", data);
-      if (wilayaMsg) {
-        wilayaMsg.textContent = "⚠️ لم نتمكن من تحليل الصورة تلقائياً. يرجى كتابة البيانات يدوياً.";
-        wilayaMsg.className = "wilaya-msg error";
-        wilayaMsg.classList.remove("hidden");
-      }
+      // AI_FAILED: API responded but could not extract — manual entry remains fully available.
+      if (badge) badge.textContent = "✍️ " + t("aiFailed");
+      if (wilayaAiResult) wilayaAiResult.classList.remove("hidden");
     }
   } catch (err) {
-    console.error("AI Analysis Network Error:", err);
-    if (wilayaMsg) {
-      wilayaMsg.textContent = "⚠️ خدمة التحليل غير متوفرة حالياً. يرجى كتابة البيانات يدوياً.";
-      wilayaMsg.className = "wilaya-msg error";
-      wilayaMsg.classList.remove("hidden");
-    }
+    // AI_UNAVAILABLE: never block reporting — fields stay editable.
+    console.warn("AI analyze error:", err);
+    if (badge) badge.textContent = "✍️ " + t("aiUnavailable");
+    if (wilayaAiResult) wilayaAiResult.classList.remove("hidden");
   } finally {
     if (wilayaAiLoading) wilayaAiLoading.classList.add("hidden");
   }
@@ -429,7 +361,7 @@ if (wilayaSubmit) {
     }
 
     wilayaSubmit.disabled = true;
-    wilayaSubmit.textContent = "جاري الإرسال...";
+    wilayaSubmit.textContent = t("sendingReport");
     wilayaMsg.classList.add("hidden");
 
     try {
@@ -449,17 +381,20 @@ if (wilayaSubmit) {
       });
       const data = await res.json();
       if (data.status === "OK") {
-        wilayaMsg.textContent = "✓ تم إرسال البلاغ. شكرًا لك!";
+        wilayaMsg.textContent = "✓ " + t("reportSuccess");
         wilayaMsg.className = "wilaya-msg success";
-        setTimeout(() => { closeWilayaModal(); wilayaSubmit.disabled = false; wilayaSubmit.textContent = "📩 إرسال البلاغ"; }, 2000);
+        wilayaMsg.classList.remove("hidden");
+        setTimeout(() => { closeWilayaModal(); wilayaSubmit.disabled = false; wilayaSubmit.textContent = "📩 " + t("sendReport"); }, 2000);
       } else {
         wilayaMsg.textContent = "Erreur : " + (data.message || ""); wilayaMsg.className = "wilaya-msg error";
-        wilayaSubmit.disabled = false; wilayaSubmit.textContent = "📩 إرسال البلاغ";
+        wilayaMsg.classList.remove("hidden");
+        wilayaSubmit.disabled = false; wilayaSubmit.textContent = "📩 " + t("sendReport");
       }
     } catch (e) {
-      wilayaMsg.textContent = "خطأ في الاتصال. الرجاء المحاولة مجددًا.";
+      wilayaMsg.textContent = t("errorConn");
       wilayaMsg.className = "wilaya-msg error";
-      wilayaSubmit.disabled = false; wilayaSubmit.textContent = "📩 إرسال البلاغ";
+      wilayaMsg.classList.remove("hidden");
+      wilayaSubmit.disabled = false; wilayaSubmit.textContent = "📩 " + t("sendReport");
     }
   });
 }
@@ -499,7 +434,8 @@ function renderResult(data) {
     show("success", `
       <div class="product-card" id="${productCardId}">
         <div class="card-badge" style="background:linear-gradient(135deg,#16a34a,#22c55e);border:none;"><span class="card-badge-icon">✓</span><span>${escapeHtml(t("originalTitle"))} 100%</span></div>
-        ${p.product_image ? `<div class="card-image-wrap"><img class="card-image" src="${escapeHtml(p.product_image)}" alt=""></div>` : `<div class="card-image-wrap card-image-placeholder"><img src="/icon.png" alt=""></div>`}
+        <div class="verify-date"><span>🕒</span><span>${escapeHtml(t("verifiedOn"))}: ${escapeHtml(new Date().toLocaleString())}</span></div>
+        ${(p.logo_url || p.product_image) ? `<div class="card-image-wrap"><img class="card-image" src="${escapeHtml(p.logo_url || p.product_image)}" alt=""></div>` : `<div class="card-image-wrap card-image-placeholder"><img src="/icon.png" alt=""></div>`}
         <div class="card-header">${p.brand ? `<h2 class="card-brand">${escapeHtml(p.brand)}</h2>` : ""}${p.product_name ? `<p class="card-product">${escapeHtml(p.product_name)}</p>` : ""}<div style="font-size:12px;color:#16a34a;font-weight:700;margin-top:6px;">🛡️ ${escapeHtml(t("verifiedBy"))}</div></div>
         <div class="card-details">
           ${p.reference ? `<div class="card-detail-row"><span class="card-detail-icon">🔖</span><span class="card-detail-label">${escapeHtml(t("referenceLabel"))}</span><span class="card-detail-value">${escapeHtml(p.reference)}</span></div>` : ""}
@@ -534,22 +470,21 @@ function renderResult(data) {
     feedbackSection.classList.remove("hidden");
     reportSection.classList.remove("hidden");
 
-  } else if (data.status === "USED") {
-    window.__lastVerifiedProduct = null;
-    show("warning", `<div class="icon">!</div><h2>${escapeHtml(t("usedTitle"))}</h2><p>${escapeHtml(t("usedMsg"))}</p>`);
-    reportSection.classList.remove("hidden");
-  } else if (data.status === "PENDING") {
-    window.__lastVerifiedProduct = null;
-    show("warning", `<div class="icon">⏳</div><h2>${escapeHtml(t("pendingTitle"))}</h2><p>${escapeHtml(t("pendingMsg"))}</p>`);
-  } else if (data.status === "DISABLED" || data.status === "EXPIRED") {
-    window.__lastVerifiedProduct = null;
-    show("warning", `<div class="icon">!</div><h2>${escapeHtml(t("invalidTitle"))}</h2><p>${escapeHtml(t("invalidMsg"))}</p>`);
-    reportSection.classList.remove("hidden");
   } else {
+    // Rule: ONLY "ORIGINAL" shows the authenticity confirmation.
+    // Every other code state routes DIRECTLY to the report screen (no optional button).
     window.__lastVerifiedProduct = null;
-    show("danger", `<div class="icon">×</div><h2>${escapeHtml(t("notOriginalTitle"))}</h2><p>${escapeHtml(t("notOriginalMsg"))}</p>`);
-    reportSection.classList.remove("hidden");
-    setTimeout(() => { openWilayaModal(); }, 1500);
+    const s = data.status;
+    if (s === "ERROR") {
+      // Transient service / rate-limit error (not a code outcome): show a retry, not the report screen.
+      show("danger", `<div class="icon">×</div><h2>${escapeHtml(t("errorTitle"))}</h2><p>${escapeHtml((data && data.message) || t("errorMsg"))}</p>`);
+      return;
+    }
+    let reason = "not_found"; // NOT_FOUND / NULL / UNKNOWN / missing / any other
+    if (s === "USED") reason = "used";
+    else if (s === "INVALID" || s === "DISABLED" || s === "EXPIRED" || s === "PENDING") reason = "invalid";
+    closeResultModal();
+    openWilayaModal(reason);
   }
 }
 

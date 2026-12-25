@@ -26,6 +26,7 @@
   <link rel="apple-touch-icon" href="/icon.png">
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/verify-redesign.css">
   <script>
     (function() {
       const isDark = localStorage.getItem("theme") === "dark" ||
@@ -54,9 +55,10 @@
   <div class="wilaya-modal-overlay"></div>
   <div class="wilaya-modal-box">
     <button class="wilaya-close" id="wilayaClose" aria-label="Fermer">✕</button>
-    <div class="wilaya-icon">⚠️</div>
-    <h2 class="wilaya-title">منتج مقلّد</h2>
-    <p class="wilaya-subtitle">ساعدنا في حماية المستهلكين. صوّر المنتج واملأ المعلومات.</p>
+    <div class="wilaya-icon">🛡️</div>
+    <h2 class="wilaya-title" data-i18n="reportHelpTitle">ساعدنا في حماية المستهلكين</h2>
+    <p class="wilaya-subtitle" data-i18n="reportHelpSubtitle">صوّر المنتج واملأ المعلومات (حتى بدون التحليل التلقائي).</p>
+    <div id="wilayaReportReason" class="wilaya-report-reason hidden"></div>
 
     <label class="wilaya-label">📍 الولاية *</label>
     <select id="wilayaSelect" class="wilaya-select">
@@ -176,21 +178,20 @@
     </div>
 
     <div id="wilayaAiResult" class="wilaya-ai-result hidden">
-      <div class="wilaya-ai-badge">✨ تم التحليل بواسطة AI — يمكنك التعديل</div>
-
-      <label class="wilaya-label">🏷️ العلامة التجارية</label>
-      <!-- هنا القائمة المنسدلة، سيملؤها الذكاء الاصطناعي تلقائياً -->
-      <input id="wilayaBrand" class="wilaya-textarea" type="text" placeholder="اسم العلامة التجارية" maxlength="100" style="min-height:auto;padding:13px 15px">
-
-      <label class="wilaya-label">📦 اسم المنتج</label>
-      <input id="wilayaProductName" class="wilaya-textarea" type="text" placeholder="مثال: سيروم ليزر 30 مل" maxlength="200" style="min-height:auto;padding:13px 15px">
-
-      <label class="wilaya-label">📝 وصف المنتج</label>
-      <textarea id="wilayaDescription" class="wilaya-textarea" placeholder="وصف المنتج المقلد..." maxlength="500" rows="2"></textarea>
+      <div class="wilaya-ai-badge" id="wilayaAiBadge">✨ تم التحليل بواسطة AI — يمكنك التعديل</div>
     </div>
 
-    <label class="wilaya-label">💬 تعليق إضافي <span style="color: #dc2626;">*</span></label>
-   <textarea id="wilayaComment" class="wilaya-textarea" placeholder="مثال: ولاية الجزائر، حي القصبة، محل العطور (اسم المحل او السوق اذا متوفر)..." maxlength="500" rows="2" required></textarea>
+    <label class="wilaya-label">🏷️ <span data-i18n="brandLabel">العلامة التجارية</span></label>
+    <input id="wilayaBrand" class="wilaya-textarea" type="text" placeholder="اسم العلامة التجارية" maxlength="100" style="min-height:auto;padding:13px 15px">
+
+    <label class="wilaya-label">📦 <span data-i18n="productLabel">اسم المنتج</span></label>
+    <input id="wilayaProductName" class="wilaya-textarea" type="text" placeholder="مثال: سيروم ليزر 30 مل" maxlength="200" style="min-height:auto;padding:13px 15px">
+
+    <label class="wilaya-label">📝 <span data-i18n="descriptionLabel">وصف المنتج</span></label>
+    <textarea id="wilayaDescription" class="wilaya-textarea" placeholder="وصف المنتج..." maxlength="500" rows="2"></textarea>
+
+    <label class="wilaya-label">💬 <span data-i18n="purchasePlaceLabel">مكان الشراء / تعليق</span></label>
+   <textarea id="wilayaComment" class="wilaya-textarea" placeholder="مثال: ولاية الجزائر، حي القصبة، محل العطور (اسم المحل او السوق اذا متوفر)..." maxlength="500" rows="2"></textarea>
 
     <button id="wilayaSubmit" class="wilaya-submit">📩 إرسال البلاغ</button>
     <div id="wilayaMsg" class="wilaya-msg hidden"></div>
@@ -209,13 +210,23 @@
 
     <div class="brand">ORDIZ</div>
     <img src="/icon.png" alt="ORDIZ" class="app-logo">
-    <h1 data-i18n="title">Vérification d'authenticité</h1>
-    <p class="muted" data-i18n="subtitle">Entrez le code de sécurité caché sous la zone à gratter.</p>
+    <h1 data-i18n="title">تحقق من أصالة منتجك</h1>
+    <p class="muted" data-i18n="subtitle">أدخل الكود السري المخفي تحت طبقة الخدش.</p>
+
+    <div class="how-to-box">
+      <div class="how-to-title" data-i18n="howToTitle">كيف تتحقق؟</div>
+      <ol class="how-to-steps">
+        <li data-i18n="howToStep1">اخدش طبقة الحماية.</li>
+        <li data-i18n="howToStep2">أدخل الرمز المكوّن من 7 أحرف وأرقام.</li>
+        <li data-i18n="howToStep3">اضغط على زر تحقق.</li>
+      </ol>
+    </div>
 
     <form id="verifyForm">
       <input id="code" autocomplete="off" autocapitalize="characters"
-       maxlength="14" data-i18n="placeholder" placeholder="CODE DE SÉCURITÉ" required>
-      <button type="submit" id="verifyBtn" data-i18n="verifyBtn">VÉRIFIER</button>
+       maxlength="14" data-i18n="placeholder" placeholder="الكود السري" required>
+      <div class="code-hint" data-i18n="codeHint">رمز من 7 أحرف وأرقام، بدون مسافات.</div>
+      <button type="submit" id="verifyBtn" data-i18n="verifyBtn">تحقق</button>
     </form>
 
     <button type="button" id="historyBtn" class="history-btn">🕘 التحققات السابقة</button>
@@ -270,8 +281,6 @@
         <div id="historyList"></div>
       </div>
     </div>
-
-    /div>
 
     <div id="feedbackSection" class="feedback-section hidden">
       <h3 data-i18n="feedbackTitle">⭐ Notez ce produit</h3>

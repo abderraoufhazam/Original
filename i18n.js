@@ -31,6 +31,8 @@ const TRANSLATIONS = {
     lotLabel: "Lot",
     fabricationLabel: "Fabrication",
     expirationLabel: "Expiration",
+    descriptionLabel: "Description",
+    purchasePlaceLabel: "Lieu d'achat / Commentaire",
 
     feedbackTitle: "⭐ Notez ce produit",
     feedbackSubtitle: "Votre avis compte pour nous.",
@@ -47,7 +49,29 @@ const TRANSLATIONS = {
 
     errorConn: "Erreur de connexion.",
     installBtn: "📱 INSTALLER L'APPLICATION",
-    offlineMsg: "Vous êtes hors ligne. Connectez-vous pour vérifier."
+    offlineMsg: "Vous êtes hors ligne. Connectez-vous pour vérifier.",
+
+    howToTitle: "Comment vérifier ?",
+    howToStep1: "Grattez la couche de protection.",
+    howToStep2: "Saisissez le code à 7 caractères (lettres et chiffres).",
+    howToStep3: "Appuyez sur VÉRIFIER.",
+    codeHint: "Code de 7 caractères, sans espaces.",
+    verifiedOn: "Vérifié le",
+    companySection: "Entreprise",
+    productSection: "Produit",
+    reportReasonUsed: "Ce code a déjà été vérifié.",
+    reportReasonNotFound: "Ce code n'existe pas dans notre système.",
+    reportReasonInvalid: "Ce code est invalide ou n'est plus actif.",
+    reportHelpTitle: "Aidez-nous à protéger les consommateurs",
+    reportHelpSubtitle: "Photographiez le produit et complétez les informations (même sans analyse automatique).",
+    aiSuccess: "Données extraites de l'image — vous pouvez les modifier.",
+    aiPartial: "Quelques données extraites — complétez le reste.",
+    aiFailed: "Analyse automatique impossible — saisissez les informations manuellement.",
+    aiUnavailable: "Service d'analyse indisponible — saisissez les informations manuellement.",
+    manualEntry: "Saisie manuelle",
+    reportSuccess: "Signalement envoyé. Merci de nous aider !",
+    sendReport: "Envoyer le signalement",
+    sendingReport: "Envoi en cours..."
   },
 
   ar: {
@@ -80,6 +104,8 @@ const TRANSLATIONS = {
     lotLabel: "الدفعة",
     fabricationLabel: "الإنتاج",
     expirationLabel: "الانتهاء",
+    descriptionLabel: "الوصف",
+    purchasePlaceLabel: "مكان الشراء / تعليق",
 
     feedbackTitle: "⭐ قيّم هذا المنتج",
     feedbackSubtitle: "رأيك يهمنا.",
@@ -96,7 +122,29 @@ const TRANSLATIONS = {
 
     errorConn: "خطأ في الاتصال.",
     installBtn: "📱 تثبيت التطبيق",
-    offlineMsg: "أنت غير متصل بالإنترنت. اتصل للتحقق."
+    offlineMsg: "أنت غير متصل بالإنترنت. اتصل للتحقق.",
+
+    howToTitle: "كيف تتحقق؟",
+    howToStep1: "اخدش طبقة الحماية.",
+    howToStep2: "أدخل الرمز المكوّن من 7 أحرف وأرقام.",
+    howToStep3: "اضغط على زر تحقق.",
+    codeHint: "رمز من 7 أحرف وأرقام، بدون مسافات.",
+    verifiedOn: "تاريخ التحقق",
+    companySection: "الشركة",
+    productSection: "المنتج",
+    reportReasonUsed: "هذا الرمز سبق التحقق منه من قبل.",
+    reportReasonNotFound: "هذا الرمز غير موجود في نظامنا.",
+    reportReasonInvalid: "هذا الرمز غير صالح أو لم يعد نشطاً.",
+    reportHelpTitle: "ساعدنا في حماية المستهلكين",
+    reportHelpSubtitle: "صوّر المنتج واملأ المعلومات (حتى بدون التحليل التلقائي).",
+    aiSuccess: "تم استخراج البيانات من الصورة — يمكنك تعديلها.",
+    aiPartial: "تم استخراج بعض البيانات — أكمل الباقي.",
+    aiFailed: "تعذّر التحليل التلقائي — املأ البيانات يدوياً.",
+    aiUnavailable: "خدمة التحليل غير متاحة حالياً — املأ البيانات يدوياً.",
+    manualEntry: "تعبئة يدوية",
+    reportSuccess: "تم إرسال البلاغ. شكراً لمساعدتنا!",
+    sendReport: "إرسال البلاغ",
+    sendingReport: "جاري الإرسال..."
   },
 
   en: {
@@ -129,6 +177,8 @@ const TRANSLATIONS = {
     lotLabel: "Batch",
     fabricationLabel: "Manufacturing",
     expirationLabel: "Expiration",
+    descriptionLabel: "Description",
+    purchasePlaceLabel: "Place of purchase / Comment",
 
     feedbackTitle: "⭐ Rate this product",
     feedbackSubtitle: "Your opinion matters to us.",
@@ -145,7 +195,29 @@ const TRANSLATIONS = {
 
     errorConn: "Connection error.",
     installBtn: "📱 INSTALL THE APP",
-    offlineMsg: "You are offline. Connect to verify."
+    offlineMsg: "You are offline. Connect to verify.",
+
+    howToTitle: "How to verify?",
+    howToStep1: "Scratch off the protective layer.",
+    howToStep2: "Enter the 7-character code (letters and numbers).",
+    howToStep3: "Press VERIFY.",
+    codeHint: "7-character code, no spaces.",
+    verifiedOn: "Verified on",
+    companySection: "Company",
+    productSection: "Product",
+    reportReasonUsed: "This code has already been verified.",
+    reportReasonNotFound: "This code does not exist in our system.",
+    reportReasonInvalid: "This code is invalid or no longer active.",
+    reportHelpTitle: "Help us protect consumers",
+    reportHelpSubtitle: "Photograph the product and complete the information (even without automatic analysis).",
+    aiSuccess: "Data extracted from the image — you can edit it.",
+    aiPartial: "Some data extracted — complete the rest.",
+    aiFailed: "Automatic analysis failed — enter the information manually.",
+    aiUnavailable: "Analysis service unavailable — enter the information manually.",
+    manualEntry: "Manual entry",
+    reportSuccess: "Report submitted. Thank you for helping us!",
+    sendReport: "Submit report",
+    sendingReport: "Sending..."
   }
 };
 
