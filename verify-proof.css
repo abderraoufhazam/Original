@@ -26,7 +26,7 @@
 .p-product { font-size: 13px; font-weight: 600; color: #475569; line-height: 1.35; white-space: normal; word-break: break-word; }
 .p-media { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .p-logo { max-width: 96px; max-height: 64px; width: auto; height: auto; object-fit: contain; flex-shrink: 0; }
-.p-img { max-width: 112px; max-height: 86px; width: auto; height: auto; object-fit: contain; border-radius: 10px; flex-shrink: 0; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); }
+.p-img { max-width: 112px; max-height: 86px; width: auto; height: auto; object-fit: contain; flex-shrink: 0; }
 
 /* Thank-you (compact) */
 .p-thanks {
