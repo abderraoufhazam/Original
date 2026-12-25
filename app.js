@@ -505,6 +505,7 @@ function renderPremiumOriginal(data) {
       ${p.brand ? `<div class="company-name">${escapeHtml(p.brand)}</div>` : ""}
       ${p.product_name ? `<div class="company-product">${escapeHtml(p.product_name)}</div>` : ""}
     </div>
+    ${p.product_image ? `<div class="product-image-wrap"><img class="product-image" src="${escapeHtml(safeUrlX(p.product_image))}" alt=""></div>` : ""}
     <div class="thank-you">${escapeHtml(thank)}</div>
     ${contactHtml}
     <div class="proof-actions">

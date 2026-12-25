@@ -41,6 +41,14 @@
   font-size: 15px; font-weight: 600; color: var(--text-muted, #475569); margin: 0;
 }
 
+.product-image-wrap {
+  text-align: center; margin: 0 0 14px;
+}
+.product-image {
+  max-width: 100%; max-height: 260px; width: auto; height: auto;
+  object-fit: contain; border-radius: 14px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
 .thank-you {
   margin: 4px 0 16px;
   padding: 14px 16px;
