@@ -1707,6 +1707,8 @@ const lotValue = $("lot").value.trim();
         expiry_date: $("expiry_date").value || null, product_image: $("product_image").value.trim() || null,
         logo_url: $("logo_url").value.trim() || null, instagram_url: $("instagram_url").value.trim() || null,
         facebook_url: $("facebook_url").value.trim() || null, tiktok_url: $("tiktok_url").value.trim() || null,
+        whatsapp: $("whatsapp").value.trim() || null, website_url: $("website_url").value.trim() || null,
+        reorder_url: $("reorder_url").value.trim() || null,
         description: $("description").value.trim() || null, quantity: qty, initial_status: initialStatus,
         access_token: session.access_token
       })
@@ -1819,7 +1821,7 @@ if (_llb) _llb.onclick = async () => {
   while (true) {
     const { data, error } = await sb
       .from("qr_codes")
-      .select("id,secret_status,brand,lot,logo_url,product_name,reference,manufacture_date,expiry_date,description,product_image,instagram_url,facebook_url,tiktok_url")
+      .select("id,secret_status,brand,lot,logo_url,product_name,reference,manufacture_date,expiry_date,description,product_image,instagram_url,facebook_url,tiktok_url,whatsapp,website_url,reorder_url")
       .eq("lot", lot)
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
@@ -1872,6 +1874,9 @@ if (_llb) _llb.onclick = async () => {
       <div style="margin-top:10px;"><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">الوصف</label><textarea id="editDescription" rows="2" placeholder="وصف المنتج...">${(meta.description||"").replace(/</g,"&lt;")}</textarea></div>
       <h3 style="margin:14px 0 10px;font-size:13px;font-weight:800;color:var(--text);">📱 روابط التواصل (اختياري)</h3>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">WhatsApp</label><input id="editWhatsapp" value="${ev(meta.whatsapp)}" placeholder="+213555123456"></div>
+        <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">الموقع الرسمي</label><input id="editWebsite" value="${ev(meta.website_url)}" placeholder="https://..."></div>
+        <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">إعادة الطلب</label><input id="editReorder" value="${ev(meta.reorder_url)}" placeholder="https://..."></div>
         <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">Instagram</label><input id="editInstagram" value="${ev(meta.instagram_url)}" placeholder="https://instagram.com/..."></div>
         <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">Facebook</label><input id="editFacebook" value="${ev(meta.facebook_url)}" placeholder="https://facebook.com/..."></div>
         <div style="grid-column:1/-1;"><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">TikTok</label><input id="editTiktok" value="${ev(meta.tiktok_url)}" placeholder="https://tiktok.com/@..."></div>
@@ -1900,6 +1905,9 @@ if (_llb) _llb.onclick = async () => {
           instagram_url: $("editInstagram").value,
           facebook_url: $("editFacebook").value,
           tiktok_url: $("editTiktok").value,
+          whatsapp: $("editWhatsapp").value,
+          website_url: $("editWebsite").value,
+          reorder_url: $("editReorder").value,
           access_token: session.access_token
         })
       });

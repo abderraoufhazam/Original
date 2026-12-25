@@ -402,6 +402,128 @@ if (wilayaSubmit) {
 // ============================================================
 // RENDU DES RÉSULTATS
 // ============================================================
+// ============================================================
+// S4-26 — Premium ORIGINAL experience + authenticity proof card
+// ============================================================
+function safeUrlX(u) {
+  const s = String(u || "").trim();
+  return /^https?:\/\//i.test(s) ? s : "";
+}
+function detailRow(icon, label, value) {
+  return `<div class="card-detail-row"><span class="card-detail-icon">${icon}</span><span class="card-detail-label">${escapeHtml(label)}</span><span class="card-detail-value">${escapeHtml(value)}</span></div>`;
+}
+function currentLangCode() {
+  return (localStorage.getItem("lang") || "fr").slice(0, 2);
+}
+function pickThankYou(p) {
+  const k = "thank_you_" + currentLangCode();
+  const custom = (p && p[k]) ? String(p[k]).trim() : "";
+  return custom || t("thankYouDefault");
+}
+function buildContactButtons(p) {
+  const items = [];
+  const waDigits = String(p.whatsapp || "").replace(/[^0-9]/g, "");
+  if (waDigits) {
+    const msg = encodeURIComponent(t("whatsappPrefill"));
+    items.push(`<a class="contact-btn contact-whatsapp" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waDigits}?text=${msg}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.3.4c-.1.1-.3.3-.1.6.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2 1.2.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l2 .9c.3.1.5.2.5.4.1.1.1.7-.1 1.4Z"/></svg><span>WhatsApp</span></a>`);
+  }
+  if (safeUrlX(p.website_url)) items.push(`<a class="contact-btn contact-website" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrlX(p.website_url))}"><span>🌐</span><span>${escapeHtml(t("websiteLabel"))}</span></a>`);
+  if (safeUrlX(p.reorder_url)) items.push(`<a class="contact-btn contact-reorder" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrlX(p.reorder_url))}"><span>🛒</span><span>${escapeHtml(t("reorderLabel"))}</span></a>`);
+  if (safeUrlX(p.tiktok_url)) items.push(`<a class="contact-btn contact-social" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrlX(p.tiktok_url))}"><img src="/tiktok.png" alt="TikTok"><span>TikTok</span></a>`);
+  if (safeUrlX(p.instagram_url)) items.push(`<a class="contact-btn contact-social" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrlX(p.instagram_url))}"><img src="/instagram.png" alt="Instagram"><span>Instagram</span></a>`);
+  if (safeUrlX(p.facebook_url)) items.push(`<a class="contact-btn contact-social" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrlX(p.facebook_url))}"><img src="/facebook.png" alt="Facebook"><span>Facebook</span></a>`);
+  return items.length ? `<div class="contact-grid">${items.join("")}</div>` : "";
+}
+function ensureScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+  });
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(t("copyLink") + " ✓", "success")).catch(() => {});
+  }
+}
+async function downloadProof(p, shareUrl, thank) {
+  try {
+    await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
+    let card = document.getElementById("proofCard");
+    if (!card) { card = document.createElement("div"); card.id = "proofCard"; document.body.appendChild(card); }
+    const lang = currentLangCode();
+    card.dir = (lang === "ar") ? "rtl" : "ltr";
+    card.innerHTML = `
+      <div class="pc-top"><span class="pc-verdict">✓ ${escapeHtml(t("originalTitle"))} 100%</span><span class="pc-ordiz">ORDIZ</span></div>
+      ${p.logo_url ? `<img class="pc-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="">` : ""}
+      ${p.brand ? `<div class="pc-brand">${escapeHtml(p.brand)}</div>` : ""}
+      ${p.product_name ? `<div class="pc-product">${escapeHtml(p.product_name)}</div>` : ""}
+      <div class="pc-line">${escapeHtml(t("proofVerified"))}</div>
+      <div class="pc-line">🕒 ${escapeHtml(t("verifiedOn"))}: ${escapeHtml(new Date().toLocaleString())}</div>
+      <div class="pc-qr" id="proofQr"></div>
+      <div class="pc-link">${escapeHtml(shareUrl)}</div>
+    `;
+    const qrEl = document.getElementById("proofQr"); qrEl.innerHTML = "";
+    if (typeof QRCode !== "undefined") { new QRCode(qrEl, { text: shareUrl, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M }); }
+    const canvas = await html2canvas(card, { backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false });
+    const link = document.createElement("a");
+    link.download = "ORDIZ-proof-" + Date.now() + ".png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    toast("✓ " + t("downloadProof"), "success");
+  } catch (e) { console.error("downloadProof:", e); toast("فشل إنشاء البطاقة", "error"); }
+}
+async function shareProof(p, shareUrl, thank) {
+  const text = [t("proofCardTitle"), t("proofVerified"), p.brand || "", p.product_name || "", "", shareUrl].filter(Boolean).join("\n");
+  if (navigator.share) {
+    try { await navigator.share({ title: t("proofCardTitle"), text: text, url: shareUrl }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(text); toast("✓ " + t("copyLink"), "success"); }
+  catch (e) { toast(t("errorConn"), "error"); }
+}
+function renderPremiumOriginal(data) {
+  const p = data.product || {};
+  window.__lastVerifiedProduct = { brand: p.brand || null, product_name: p.product_name || null, reference: p.reference || null, lot: p.lot || null, manufacture_date: p.manufacture_date || null, expiry_date: p.expiry_date || null };
+  const shareUrl = data.share_url || (location.origin + "/verify");
+  const thank = pickThankYou(p);
+  const contactHtml = buildContactButtons(p);
+  const detailsHtml = [
+    p.reference ? detailRow("🔖", t("referenceLabel"), p.reference) : "",
+    p.lot ? detailRow("📦", t("lotLabel"), p.lot) : "",
+    p.manufacture_date ? detailRow("📅", t("fabricationLabel"), p.manufacture_date) : "",
+    p.expiry_date ? detailRow("⏰", t("expirationLabel"), p.expiry_date) : ""
+  ].join("");
+  show("success", `
+    <div class="authenticity-hero">
+      <div class="authenticity-check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="authenticity-result">${escapeHtml(t("originalTitle"))} 100%</div>
+      <div class="authenticity-sub">🕒 ${escapeHtml(t("verifiedOn"))}: ${escapeHtml(new Date().toLocaleString())}</div>
+    </div>
+    <div class="company-block">
+      ${p.logo_url ? `<img class="company-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="${escapeHtml(p.brand || "")}">` : ""}
+      ${p.brand ? `<div class="company-name">${escapeHtml(p.brand)}</div>` : ""}
+      ${p.product_name ? `<div class="company-product">${escapeHtml(p.product_name)}</div>` : ""}
+    </div>
+    <div class="thank-you">${escapeHtml(thank)}</div>
+    ${contactHtml}
+    <div class="proof-actions">
+      <button type="button" class="proof-action proof-download" id="proofDownload"><span>⬇️</span><span>${escapeHtml(t("downloadProof"))}</span></button>
+      <button type="button" class="proof-action proof-share" id="proofShare"><span>📤</span><span>${escapeHtml(t("shareProof"))}</span></button>
+    </div>
+    <div class="share-link-box">
+      <input class="share-link-input" id="shareLinkInput" readonly value="${escapeHtml(shareUrl)}">
+      <button type="button" class="share-link-copy" id="shareLinkCopy">${escapeHtml(t("copyLink"))}</button>
+    </div>
+    ${detailsHtml ? `<div class="card-details">${detailsHtml}</div>` : ""}
+  `);
+  setTimeout(() => {
+    const dl = document.getElementById("proofDownload"); if (dl) dl.onclick = () => downloadProof(p, shareUrl, thank);
+    const sh = document.getElementById("proofShare"); if (sh) sh.onclick = () => shareProof(p, shareUrl, thank);
+    const cp = document.getElementById("shareLinkCopy"); if (cp) cp.onclick = () => copyText(shareUrl);
+  }, 50);
+}
+
 function renderResult(data) {
   if (!data) { result.className = "result hidden"; return; }
 
@@ -426,46 +548,7 @@ function renderResult(data) {
       return;
     }
 
-    const p = data.product || {};
-    window.__lastVerifiedProduct = { brand: p.brand || null, product_name: p.product_name || null, reference: p.reference || null, lot: p.lot || null, manufacture_date: p.manufacture_date || null, expiry_date: p.expiry_date || null };
-    const productCardId = "product-card-" + Date.now();
-    window.__currentProductCardId = productCardId;
-
-    show("success", `
-      <div class="product-card" id="${productCardId}">
-        <div class="card-badge" style="background:linear-gradient(135deg,#16a34a,#22c55e);border:none;"><span class="card-badge-icon">✓</span><span>${escapeHtml(t("originalTitle"))} 100%</span></div>
-        <div class="verify-date"><span>🕒</span><span>${escapeHtml(t("verifiedOn"))}: ${escapeHtml(new Date().toLocaleString())}</span></div>
-        ${(p.logo_url || p.product_image) ? `<div class="card-image-wrap"><img class="card-image" src="${escapeHtml(p.logo_url || p.product_image)}" alt=""></div>` : `<div class="card-image-wrap card-image-placeholder"><img src="/icon.png" alt=""></div>`}
-        <div class="card-header">${p.brand ? `<h2 class="card-brand">${escapeHtml(p.brand)}</h2>` : ""}${p.product_name ? `<p class="card-product">${escapeHtml(p.product_name)}</p>` : ""}<div style="font-size:12px;color:#16a34a;font-weight:700;margin-top:6px;">🛡️ ${escapeHtml(t("verifiedBy"))}</div></div>
-        <div class="card-details">
-          ${p.reference ? `<div class="card-detail-row"><span class="card-detail-icon">🔖</span><span class="card-detail-label">${escapeHtml(t("referenceLabel"))}</span><span class="card-detail-value">${escapeHtml(p.reference)}</span></div>` : ""}
-          ${p.lot ? `<div class="card-detail-row"><span class="card-detail-icon">📦</span><span class="card-detail-label">${escapeHtml(t("lotLabel"))}</span><span class="card-detail-value">${escapeHtml(p.lot)}</span></div>` : ""}
-          ${p.manufacture_date ? `<div class="card-detail-row"><span class="card-detail-icon">📅</span><span class="card-detail-label">${escapeHtml(t("fabricationLabel"))}</span><span class="card-detail-value">${escapeHtml(p.manufacture_date)}</span></div>` : ""}
-          ${p.expiry_date ? `<div class="card-detail-row"><span class="card-detail-icon">⏰</span><span class="card-detail-label">${escapeHtml(t("expirationLabel"))}</span><span class="card-detail-value">${escapeHtml(p.expiry_date)}</span></div>` : ""}
-        </div>
-        ${p.description ? `<div class="card-description">${escapeHtml(p.description)}</div>` : ""}
-        <div class="card-actions">
-          <button type="button" class="card-action-btn" id="saveCardBtn-${productCardId}"><span>💾</span><span>${escapeHtml(t("saveCardBtn"))}</span></button>
-          <button type="button" class="card-action-btn primary" id="shareCardBtn-${productCardId}"><span>📤</span><span>${escapeHtml(t("shareBtn"))}</span></button>
-        </div>
-      </div>
-      ${(p.instagram_url || p.facebook_url || p.tiktok_url) ? `
-        <div class="social-links">
-          <p class="social-title">${escapeHtml(t("followUs"))}</p>
-          <div class="social-buttons">
-            ${safeUrl(p.instagram_url) ? `<a href="${escapeHtml(safeUrl(p.instagram_url))}" target="_blank" rel="noopener" class="social-btn social-instagram" aria-label="Instagram"><img src="/instagram.png" alt="Instagram" class="social-icon-img"><span>Instagram</span></a>` : ""}
-            ${safeUrl(p.facebook_url) ? `<a href="${escapeHtml(safeUrl(p.facebook_url))}" target="_blank" rel="noopener" class="social-btn social-facebook" aria-label="Facebook"><img src="/facebook.png" alt="Facebook" class="social-icon-img"><span>Facebook</span></a>` : ""}
-            ${safeUrl(p.tiktok_url) ? `<a href="${escapeHtml(safeUrl(p.tiktok_url))}" target="_blank" rel="noopener" class="social-btn social-tiktok" aria-label="TikTok"><img src="/tiktok.png" alt="TikTok" class="social-icon-img"><span>TikTok</span></a>` : ""}
-          </div>
-        </div>` : ""}
-    `);
-
-    setTimeout(() => {
-      const saveBtn = document.getElementById("saveCardBtn-" + productCardId);
-      const shareBtn = document.getElementById("shareCardBtn-" + productCardId);
-      if (saveBtn) saveBtn.onclick = () => saveProductCard(p);
-      if (shareBtn) shareBtn.onclick = () => shareProductCard(p);
-    }, 100);
+    renderPremiumOriginal(data);
 
     feedbackSection.classList.remove("hidden");
     reportSection.classList.remove("hidden");
@@ -564,6 +647,40 @@ form.addEventListener("submit", async (e) => {
       codeInput.value = q;
       form.dispatchEvent(new Event("submit", { cancelable: true }));
     }
+  } catch (e) {}
+})();
+
+// ── S4-26: رابط المشاركة /verify?s=<token> → read-only current status (no secret, no report routing) ──
+(function initShareLink() {
+  try {
+    const p = new URLSearchParams(location.search);
+    const s = (p.get("s") || "").trim();
+    if (!s) return;
+    (async () => {
+      try {
+        const r = await fetch("/api/verify-link?s=" + encodeURIComponent(s));
+        const d = await r.json();
+        const pr = (d && d.product) || {};
+        if (!d || d.status === "ERROR" || r.status >= 400) {
+          show("danger", `<div class="icon">×</div><h2>${escapeHtml(t("errorTitle"))}</h2><p>${escapeHtml((d && d.message) || t("errorMsg"))}</p>`);
+          return;
+        }
+        const verified = d.status === "USED" || d.status === "ORIGINAL";
+        const label = verified ? t("shareUsedStatus") : t("shareNotVerified");
+        const color = verified ? "#16a34a" : "#64748b";
+        show(verified ? "success" : "warning", `
+          <div class="company-block">
+            ${pr.logo_url ? `<img class="company-logo" src="${escapeHtml(safeUrlX(pr.logo_url))}" alt="">` : ""}
+            ${pr.brand ? `<div class="company-name">${escapeHtml(pr.brand)}</div>` : ""}
+            ${pr.product_name ? `<div class="company-product">${escapeHtml(pr.product_name)}</div>` : ""}
+          </div>
+          <div style="text-align:center;padding:12px 0 18px;">
+            <div style="font-size:19px;font-weight:900;color:${color}">${escapeHtml(label)}</div>
+            <div class="muted" style="font-size:13px;margin-top:8px;">${escapeHtml(t("verifyOnline"))}</div>
+          </div>
+        `);
+      } catch (e) { show("danger", `<h2>${escapeHtml(t("errorTitle"))}</h2><p>${escapeHtml(t("errorMsg"))}</p>`); }
+    })();
   } catch (e) {}
 })();
 

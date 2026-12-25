@@ -96,11 +96,19 @@ if (action === 'recovery-use') return handleRecoveryUse(req, res);
 // ============================================================
 // ACTION: UPDATE-LOT — تعديل معلومات لوط (أدمن أو مالك العلامة)
 // ============================================================
+function sanitizeUrl(u) {
+  const s = String(u || '').trim();
+  if (!s) return null;
+  if (/^https?:\/\//i.test(s)) return s.slice(0, 500);
+  return null;
+}
+
 async function handleUpdateLot(req, res) {
   try {
     const {
       lot, brand, product_name, reference, manufacture_date, expiry_date,
       description, product_image, logo_url, instagram_url, facebook_url, tiktok_url,
+      whatsapp, website_url, reorder_url,
       access_token
     } = req.body || {};
 
@@ -159,7 +167,10 @@ async function handleUpdateLot(req, res) {
       logo_url: logo_url || null,
       instagram_url: instagram_url || null,
       facebook_url: facebook_url || null,
-      tiktok_url: tiktok_url || null
+      tiktok_url: tiktok_url || null,
+      whatsapp: (whatsapp || '').replace(/[^0-9+]/g, '').slice(0, 20) || null,
+      website_url: sanitizeUrl(website_url),
+      reorder_url: sanitizeUrl(reorder_url)
     };
 
     // 🔒 S3: نطاق PATCH — المالك: lot + user_id؛ الأدمن: lot + brand
@@ -200,6 +211,7 @@ async function handleCreate(req, res) {
       brand, product_name, reference, lot,
       manufacture_date, expiry_date, product_image, logo_url,
       instagram_url, facebook_url, tiktok_url, description,
+      whatsapp, website_url, reorder_url,
       quantity, access_token, initial_status, brand_user_id
     } = req.body || {};
 
@@ -338,6 +350,9 @@ async function handleCreate(req, res) {
         instagram_url: instagram_url?.trim() || null,
         facebook_url: facebook_url?.trim() || null,
         tiktok_url: tiktok_url?.trim() || null,
+        whatsapp: (whatsapp || '').replace(/[^0-9+]/g, '').slice(0, 20) || null,
+        website_url: sanitizeUrl(website_url),
+        reorder_url: sanitizeUrl(reorder_url),
         description: description?.trim() || null
       });
     }

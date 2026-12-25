@@ -3,6 +3,7 @@
 
 import { hashCode, maskCode } from './_crypto.js';
 import { getClientIp } from './_turnstile.js';
+import { createHmac } from 'node:crypto';
 
 // ============================================================
 // 🗺️ خريطة شاملة: المدن والبلديات الجزائرية -> الولايات
@@ -310,6 +311,16 @@ const rpcResponse = await fetch(
     } catch (logErr) {
       console.error('Log fetch error:', logErr);
     }
+    // S4-26: for an ORIGINAL result, attach a signed share link (no secret exposed).
+    if (data && data.status === 'ORIGINAL' && SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const payload = Buffer.from(JSON.stringify({ h: codeHash, t: Date.now() }), 'utf8');
+        const sig = createHmac('sha256', SUPABASE_SERVICE_ROLE_KEY).update(payload).digest();
+        const token = payload.toString('base64url') + '.' + sig.toString('base64url');
+        data.share_url = 'https://www.ordiz.online/verify?s=' + token;
+      } catch (e) { console.warn('share link error:', e && e.message); }
+    }
+
     return res.status(200).json(data);
 
   } catch (error) {
