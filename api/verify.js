@@ -3,7 +3,7 @@
 
 import { hashCode, maskCode } from './_crypto.js';
 import { getClientIp } from './_turnstile.js';
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 // ============================================================
 // 🗺️ خريطة شاملة: المدن والبلديات الجزائرية -> الولايات
@@ -127,7 +127,30 @@ const CITY_TO_WILAYA = {
   "el meniaa": "المنيعة", "hassi gara": "المنيعة", "hassi fehal": "المنيعة", "mansoura": "المنيعة", "el meniaa": "المنيعة"
 };
 
+// S4-26: resolve a signed share link (GET /api/verify?s=<token>) — no secret exposed, read-only.
+async function handleShareLink(req, res) {
+  const SUPABASE_URL = process.env.SUPABASE_URL;
+  const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+  const token = String((req.query && req.query.s) || '').trim();
+  if (!token || !token.includes('.')) return res.status(400).json({ status: 'ERROR', message: 'Lien invalide' });
+  try {
+    const [payloadB64, sigB64] = token.split('.');
+    const payload = Buffer.from(payloadB64, 'base64url');
+    const sig = Buffer.from(sigB64, 'base64url');
+    const expected = createHmac('sha256', SERVICE_KEY).update(payload).digest();
+    if (sig.length !== expected.length || !timingSafeEqual(sig, expected)) return res.status(403).json({ status: 'ERROR', message: 'Lien invalide' });
+    const data = JSON.parse(payload.toString('utf8'));
+    const codeHash = String(data.h || '');
+    if (!/^[0-9a-f]{64}$/.test(codeHash)) return res.status(403).json({ status: 'ERROR', message: 'Lien invalide' });
+    const rpc = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_status_readonly`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` }, body: JSON.stringify({ p_code_hash: codeHash }) });
+    if (!rpc.ok) return res.status(502).json({ status: 'ERROR', message: 'Service indisponible' });
+    return res.status(200).json(await rpc.json());
+  } catch (e) { console.error('share link error:', e && e.message); return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' }); }
+}
+
 export default async function handler(req, res) {
+  if (req.method === 'GET' && req.query && req.query.s) return handleShareLink(req, res);
   if (req.method !== 'POST') {
     return res.status(405).json({ status: 'ERROR', message: 'Method not allowed' });
   }

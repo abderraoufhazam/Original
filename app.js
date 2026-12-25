@@ -658,7 +658,7 @@ form.addEventListener("submit", async (e) => {
     if (!s) return;
     (async () => {
       try {
-        const r = await fetch("/api/verify-link?s=" + encodeURIComponent(s));
+        const r = await fetch("/api/verify?s=" + encodeURIComponent(s));
         const d = await r.json();
         const pr = (d && d.product) || {};
         if (!d || d.status === "ERROR" || r.status >= 400) {
