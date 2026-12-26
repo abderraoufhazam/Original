@@ -452,6 +452,9 @@ async function handleList(req, res, auth) {
     const paymentStatus = (req.body.payment_status || '').trim();
     const limit = Math.min(parseInt(req.body.limit || 200, 10), 1000);
 
+    // نستخدم رمز الأدمن (وليس مفتاح الخدمة) حتى تعمل دالة is_admin() داخل الـRPC
+    const adminToken = String(req.body.access_token || req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+
     const queryRes = await fetch(
       `${auth.supabaseUrl}/rest/v1/rpc/admin_get_orders`,
       {
@@ -459,7 +462,7 @@ async function handleList(req, res, auth) {
         headers: {
           'Content-Type': 'application/json',
           'apikey': auth.serviceKey,
-          'Authorization': `Bearer ${auth.serviceKey}`
+          'Authorization': `Bearer ${adminToken || auth.serviceKey}`
         },
         body: JSON.stringify({
           p_search: null, // نجلب الكل ثم نفلتر client-side لضمان مطابقة اسم العلامة
