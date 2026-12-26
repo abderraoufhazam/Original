@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>إنشاء حساب — ORDIZ</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#38bdf8">
+  <meta name="theme-color" content="#f59e0b">
   <link rel="icon" type="image/svg+xml" href="/icon.png">
   <link rel="apple-touch-icon" href="/icon.png">
 
@@ -28,30 +28,30 @@
     :root {
       --bg: #f4f6fb;
       --card-bg: #ffffff;
-      --text: #0f2a5a;
-      --text-muted: #64748b;
+      --text: #1F2937;
+      --text-muted: #64748B;
       --text-light: #94a3b8;
-      --border: #e2e8f0;
-      --primary: #2563eb;
-      --primary-light: #60a5fa;
+      --border: #dfe6ef;
+      --primary: #059669;
+      --primary-light: #34d399;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
-      --success: #2563eb;
-      --success-bg: #eff6ff;
+      --success: #059669;
+      --success-bg: #e6f7f0;
       --radius: 14px;
       --radius-lg: 22px;
-      --shadow-lg: 0 25px 50px -12px rgba(0, 31, 82, 0.22);
+      --shadow-lg: 0 25px 50px -12px rgba(6, 78, 59, 0.22);
     }
 
     html.dark {
-      --bg: #0A1A2C;
-      --card-bg: #102A44;
+      --bg: #064e3b;
+      --card-bg: #0b3d2e;
       --text: #f1f5f9;
       --text-muted: #94a3b8;
       --text-light: #64748b;
-      --border: #1d4ed8;
+      --border: #059669;
       --danger-bg: rgba(220, 38, 38, 0.15);
-      --success-bg: rgba(22, 169, 107, 0.15);
+      --success-bg: rgba(5, 150, 105, 0.15);
     }
 
     html, body {
@@ -88,7 +88,7 @@
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 4px;
-      background: linear-gradient(90deg, #2563eb, #eab308, #dc2626);
+      background: linear-gradient(90deg, #059669, #eab308, #dc2626);
     }
 
     .lang-switcher {
@@ -129,7 +129,7 @@
     .logo-wrap { text-align: center; margin-bottom: 18px; }
     .logo-wrap img {
       width: 68px; height: 68px; border-radius: 18px;
-      box-shadow: 0 12px 28px -8px rgba(0, 31, 82, 0.25);
+      box-shadow: 0 12px 28px -8px rgba(6, 78, 59, 0.25);
     }
 
     h1 {
@@ -182,7 +182,7 @@
     .role-tab.active {
       background: var(--card-bg);
       color: var(--primary);
-      box-shadow: 0 2px 8px -2px rgba(0, 31, 82, 0.1);
+      box-shadow: 0 2px 8px -2px rgba(6, 78, 59, 0.1);
       border: 1px solid var(--border);
     }
 
@@ -227,7 +227,7 @@
 
     input:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 4px rgba(22, 169, 107, 0.12);
+      box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.12);
     }
 
     input:disabled {
@@ -242,7 +242,7 @@
 
     .send-code-btn {
       padding: 0 16px;
-      background: linear-gradient(135deg, #2563eb, #60a5fa);
+      background: linear-gradient(135deg, #059669, #34d399);
       color: #fff;
       border: 0;
       border-radius: var(--radius);
@@ -259,18 +259,18 @@
     /* Verify Section */
     .verify-section {
       padding: 16px;
-      background: linear-gradient(160deg, #eff6ff, #dcfce7);
-      border: 2px solid #60a5fa;
+      background: linear-gradient(160deg, #e6f7f0, #dcfce7);
+      border: 2px solid #34d399;
       border-radius: var(--radius);
       margin: 4px 0;
     }
     html.dark .verify-section {
-      background: linear-gradient(160deg, rgba(22, 169, 107,0.1), rgba(34,197,94,0.05));
-      border-color: rgba(22, 169, 107,0.4);
+      background: linear-gradient(160deg, rgba(5, 150, 105,0.1), rgba(34,197,94,0.05));
+      border-color: rgba(5, 150, 105,0.4);
     }
-    .verify-title { font-size: 13px; font-weight: 800; color: #0f2a5a; margin: 0 0 6px; }
+    .verify-title { font-size: 13px; font-weight: 800; color: #064e3b; margin: 0 0 6px; }
     html.dark .verify-title { color: #86efac; }
-    .verify-hint { font-size: 11px; color: #0f2a5a; opacity: 0.8; margin: 0 0 12px; line-height: 1.5; }
+    .verify-hint { font-size: 11px; color: #064e3b; opacity: 0.8; margin: 0 0 12px; line-height: 1.5; }
     .code-input {
       text-align: center;
       font-family: 'Courier New', monospace;
@@ -282,7 +282,7 @@
     .verify-btn {
       width: 100%;
       padding: 12px;
-      background: linear-gradient(135deg, #0f2a5a, #1d4ed8);
+      background: linear-gradient(135deg, #064e3b, #059669);
       color: #fff;
       border: 0;
       border-radius: 12px;
@@ -300,8 +300,8 @@
       gap: 6px;
       padding: 6px 12px;
       background: #dcfce7;
-      border: 1px solid #60a5fa;
-      color: #0f2a5a;
+      border: 1px solid #34d399;
+      color: #064e3b;
       border-radius: 100px;
       font-size: 11px;
       font-weight: 800;
@@ -361,15 +361,15 @@
     }
     .terms-checkbox-label:hover { border-color: #f59e0b; }
     .terms-checkbox-label:has(input:checked) {
-      border-color: #2563eb;
-      background: rgba(22, 169, 107, 0.06);
+      border-color: #059669;
+      background: rgba(5, 150, 105, 0.06);
     }
     .terms-checkbox-label input {
       width: 20px !important;
       height: 20px !important;
       margin: 2px 0 0 0 !important;
       padding: 0 !important;
-      accent-color: #2563eb;
+      accent-color: #059669;
       flex-shrink: 0;
       cursor: pointer;
     }
@@ -379,7 +379,7 @@
       display: inline-block;
       margin-top: 8px;
       font-size: 12px;
-      color: #2563eb;
+      color: #059669;
       font-weight: 800;
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -398,7 +398,7 @@
       letter-spacing: 1px;
       cursor: pointer;
       margin-top: 8px;
-      box-shadow: 0 8px 24px -6px rgba(22, 169, 107, 0.5);
+      box-shadow: 0 8px 24px -6px rgba(5, 150, 105, 0.5);
       font-family: inherit;
       display: flex;
       align-items: center;
@@ -427,7 +427,7 @@
     }
     .msg.success {
       background: var(--success-bg);
-      border: 1px solid rgba(22, 169, 107, 0.3);
+      border: 1px solid rgba(5, 150, 105, 0.3);
       color: var(--success);
     }
     .msg.hidden { display: none; }
