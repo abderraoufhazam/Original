@@ -507,7 +507,7 @@ function renderPremiumOriginal(data) {
           ${(p.show_brand !== false && p.brand) ? `<div class="p-brand">${escapeHtml(p.brand)}</div>` : ""}
           ${(p.show_product_name !== false && p.product_name) ? `<div class="p-product">${escapeHtml(p.product_name)}</div>` : ""}
         </div>
-        ${((p.show_logo !== false && p.logo_url) || (p.show_product_image !== false && p.product_image)) ? `<div class="p-media">${(p.show_logo !== false && p.logo_url) ? `<img class="p-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="">` : ""}${(p.show_product_image !== false && p.product_image) ? `<img class="p-img" src="${escapeHtml(safeUrlX(p.product_image))}" alt="">` : ""}</div>` : ""}
+        ${((p.show_logo !== false && p.logo_url) || (p.show_product_image !== false && p.product_image)) ? `<div class="p-media">${(p.show_logo !== false && p.logo_url) ? `<img class="p-logo" src="${escapeHtml(safeUrlX(p.logo_url))}" alt="" onerror="this.style.display='none'">` : ""}${(p.show_product_image !== false && p.product_image) ? `<img class="p-img" src="${escapeHtml(safeUrlX(p.product_image))}" alt="" onerror="this.style.display='none'">` : ""}</div>` : ""}
       </div>
       ${p.show_thank_you !== false ? `<div class="p-thanks">${escapeHtml(thank)}</div>` : ""}
       ${(p.show_reference !== false && p.reference) ? `<div class="p-reference"><span class="p-ref-label">${escapeHtml(t("productLabel"))}</span><span class="p-ref-value">${escapeHtml(p.reference)}</span></div>` : ""}
