@@ -2441,23 +2441,30 @@ async function loadBrandCodes() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return;
 
-    // جلب كل الأكواد المملوكة لهذه العلامة (عبر user_id وليس الاسم)
-    const { data, error } = await sb
-      .from("qr_codes")
-      .select("lot, secret_status")
-      .eq("user_id", session.user.id)
-      .limit(100000);
+    // جلب كل الأكواد المملوكة لهذه العلامة بالصفحات (سقف Supabase 1000 لكل طلب)
+    let allCodes = [];
+    const PAGE = 1000;
+    for (let off = 0; off < 300000; off += PAGE) {
+      const { data, error } = await sb
+        .from("qr_codes")
+        .select("lot, secret_status")
+        .eq("user_id", session.user.id)
+        .order("id", { ascending: true })
+        .range(off, off + PAGE - 1);
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+      allCodes = allCodes.concat(data);
+      if (data.length < PAGE) break;
+    }
 
-    if (error) throw error;
-
-    if (!data || data.length === 0) {
+    if (allCodes.length === 0) {
       container.innerHTML = `<p class="muted" style="text-align:center;padding:20px">لا توجد أكواد لهذه الماركة.</p>`;
       return;
     }
 
     // تجميع الأكواد حسب اللوط والحالة
     const lotsMap = {};
-    data.forEach(code => {
+    allCodes.forEach(code => {
       const lot = code.lot || "غير محدد";
       if (!lotsMap[lot]) {
         lotsMap[lot] = { lot, UNUSED: 0, USED: 0, PENDING: 0, DISABLED: 0, EXPIRED: 0, DELETED: 0, total: 0 };
