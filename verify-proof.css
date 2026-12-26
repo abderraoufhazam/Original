@@ -113,3 +113,15 @@
 #proofCard .pc-line { font-size: 13px; color: #475569; margin: 2px 0; }
 #proofCard .pc-qr { width: 132px; height: 132px; margin: 16px auto 8px; }
 #proofCard .pc-link { font-size: 11px; color: #64748b; word-break: break-all; margin: 0 auto; max-width: 90%; }
+
+/* ===== Responsive: wider card + two-column identity on desktop/tablet ===== */
+@media (min-width: 680px) {
+  .result-modal-box { max-width: 700px !important; }
+  .p-identity { flex-direction: row; align-items: center; gap: 28px; }
+  .p-names { text-align: start; }
+  .p-media { flex-direction: row; gap: 18px; }
+  .p-logo { max-width: 200px; max-height: 130px; }
+  .p-img { max-width: 240px; max-height: 180px; }
+  .p-thanks { text-align: start; }
+  .contact-grid { grid-template-columns: repeat(3, 1fr); }
+}
