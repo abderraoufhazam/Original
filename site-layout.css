@@ -5,18 +5,18 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
-  --brand-navy: #001F52;
-  --brand-navy-light: #003080;
-  --brand-green: #16A96B;
-  --brand-green-light: #45C98A;
-  --brand-gold: #0060C0;
-  --brand-gold-light: #1D7BD0;
+  --brand-navy: #0f2a5a;
+  --brand-navy-light: #1d4ed8;
+  --brand-green: #2563eb;
+  --brand-green-light: #60a5fa;
+  --brand-gold: #38bdf8;
+  --brand-gold-light: #60a5fa;
   --brand-red: #dc2626;
 
-  --bg: #ffffff;
-  --bg-alt: #f8fafc;
+  --bg: #F0F5FF;
+  --bg-alt: #E8F0FE;
   --card: #ffffff;
-  --text: #001F52;
+  --text: #0f2a5a;
   --text-muted: #64748b;
   --text-light: #94a3b8;
   --border: #e2e8f0;
@@ -37,13 +37,13 @@
 }
 
 html.dark {
-  --bg: #0A1A2C;
-  --bg-alt: #102A44;
+  --bg: #081733;
+  --bg-alt: #12214A;
   --card: #102A44;
   --text: #f1f5f9;
   --text-muted: #94a3b8;
   --text-light: #64748b;
-  --border: #003080;
+  --border: #1d4ed8;
 }
 
 html, body {
@@ -604,7 +604,7 @@ body {
 
 /* 2. قسم Hero (الترويسة العلوية) */
 .page-hero {
-  background: linear-gradient(135deg, #003080 0%, #001F52 100%) !important;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f2a5a 100%) !important;
   border-bottom: 1px solid rgba(0, 96, 192, 0.2) !important;
   position: relative;
   overflow: hidden;
@@ -627,7 +627,7 @@ body {
 
 .page-hero h1 {
   font-family: 'Tajawal', sans-serif !important;
-  background: linear-gradient(135deg, #ffffff 30%, #45C98A 100%) !important;
+  background: linear-gradient(135deg, #ffffff 30%, #60a5fa 100%) !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   font-weight: 900 !important;
@@ -640,7 +640,7 @@ body {
 .page-hero-badge {
   background: rgba(0, 96, 192, 0.1) !important;
   border: 1px solid rgba(0, 96, 192, 0.3) !important;
-  color: #0060C0 !important;
+  color: #38bdf8 !important;
 }
 
 /* 3. عناوين الأقسام */
@@ -666,12 +666,12 @@ body {
 .card-icon {
   background: rgba(0, 96, 192, 0.1) !important;
   border: 1px solid rgba(0, 96, 192, 0.3) !important;
-  color: #0060C0 !important;
+  color: #38bdf8 !important;
 }
 
 /* 5. الأزرار الذهبية */
 .site-btn-green {
-  background: linear-gradient(135deg, #0060C0 0%, #1D7BD0 100%) !important;
+  background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 100%) !important;
   color: #FFFFFF !important;
   font-weight: 800 !important;
   border: none !important;
@@ -691,12 +691,12 @@ body {
 
 .site-btn-ghost:hover {
   background: rgba(0, 96, 192, 0.1) !important;
-  border-color: #0060C0 !important;
+  border-color: #38bdf8 !important;
 }
 
 /* 6. الوضع المظلم (Dark Mode) */
 html.dark .page-hero h1 {
-  background: linear-gradient(135deg, #ffffff 30%, #45C98A 100%) !important;
+  background: linear-gradient(135deg, #ffffff 30%, #60a5fa 100%) !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }

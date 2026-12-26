@@ -5,20 +5,20 @@
 
 :root {
   /* ─── الألوان الأساسية ─── */
-  --color-brand-green: #1D7BD0;
-  --color-brand-green-light: #45C98A;
+  --color-brand-green: #60a5fa;
+  --color-brand-green-light: #60a5fa;
   --color-brand-green-soft: rgba(29, 123, 208, 0.1);
   
-  --color-brand-navy: #001F52;
-  --color-brand-navy-light: #003080;
+  --color-brand-navy: #0f2a5a;
+  --color-brand-navy-light: #1d4ed8;
   
-  --color-brand-gold: #0060C0;
-  --color-brand-gold-light: #1D7BD0;
+  --color-brand-gold: #38bdf8;
+  --color-brand-gold-light: #60a5fa;
   
   --color-brand-red: #dc2626;
 
   /* ─── ألوان النصوص والخلفيات ─── */
-  --color-text-main: #001F52;
+  --color-text-main: #0f2a5a;
   --color-text-muted: #64748b;
   --color-text-light: #94a3b8;
   
