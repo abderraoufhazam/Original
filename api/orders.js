@@ -406,6 +406,13 @@ async function handleCreate(req, res, auth) {
       return res.status(500).json({ status: 'ERROR', message: 'Erreur insertion items', detail: err.slice(0, 200) });
     }
 
+    // ✅ نقل كل أكواد اللوت إلى العلامة المحددة (كل الأكواد، بدون حد 1000)
+    if (finalUserId) {
+      for (const item of items) {
+        await transferLotCodes(auth, item.lot_number, finalUserId);
+      }
+    }
+
     const metaResult = await upsertBrandMeta(auth, brand_name.trim(), finalUserId, totalPrice);
     if (!metaResult.ok) {
       console.warn('Order saved but brands_meta not updated:', metaResult.error);
@@ -655,6 +662,30 @@ async function handleDelete(req, res, auth) {
 
   } catch (error) {
     return res.status(500).json({ status: 'ERROR', message: 'Erreur', detail: String(error).slice(0, 200) });
+  }
+}
+
+// نقل كل أكواد اللوت إلى العلامة (تحديث user_id لكل الأكواد بدون حد 1000)
+async function transferLotCodes(auth, lotNumber, userId) {
+  const cleanLot = String(lotNumber || '').trim();
+  if (!cleanLot || !userId) return { ok: true, transferred: 0 };
+  try {
+    const updRes = await fetch(
+      `${auth.supabaseUrl}/rest/v1/qr_codes?lot=eq.${encodeURIComponent(cleanLot)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': auth.serviceKey,
+          'Authorization': `Bearer ${auth.serviceKey}`,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({ user_id: userId })
+      }
+    );
+    return { ok: updRes.ok, transferred: -1, status: updRes.status };
+  } catch (e) {
+    return { ok: false, error: String(e).slice(0, 120) };
   }
 }
 

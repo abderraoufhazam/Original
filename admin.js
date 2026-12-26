@@ -2363,8 +2363,9 @@ async function loadBrandsForDatalist() {
     const data = await res.json();
     if (data.status !== "OK") return;
     allBrandsCache = data.brands || [];
-    const dl = $("brandsList");
-    if (dl) dl.innerHTML = allBrandsCache.map(b => `<option value="${escapeHtml(b.brand_name)}">`).join("");
+    const sel = $("orderBrand");
+    if (sel) sel.innerHTML = `<option value="">— اختر العلامة المسجّلة —</option>` +
+      allBrandsCache.map(b => `<option value="${escapeHtml(b.brand_name)}" data-uid="${escapeHtml(b.user_id || '')}">${escapeHtml(b.brand_name)}</option>`).join("");
   } catch (e) { console.warn(e); }
 }
 
@@ -2486,7 +2487,9 @@ if (_cob) _cob.onclick = async () => {
   const errBox = $("newOrderError");
   if (errBox) errBox.classList.add("hidden");
 
-  const brandName = $("orderBrand").value.trim();
+  const brandSel = $("orderBrand");
+  const brandName = brandSel.value.trim();
+  const brandUserId = (brandSel.selectedOptions[0]?.getAttribute("data-uid")) || null;
   const validItems = currentOrderItems.filter(it => it.lot_number && it.quantity > 0);
 
   if (!brandName) { if (errBox) { errBox.innerHTML = "<p style='margin:0'>Marque obligatoire</p>"; errBox.classList.remove("hidden"); } return; }
@@ -2498,7 +2501,7 @@ if (_cob) _cob.onclick = async () => {
   const method = document.querySelector('input[name="orderDeliveryMethod"]:checked')?.value || "delivery";
 
   const payload = {
-    access_token: token, brand_name: brandName,
+    access_token: token, brand_name: brandName, brand_user_id: brandUserId,
     brand_phone: $("orderBrandPhone").value.trim() || null,
     brand_email: $("orderBrandEmail").value.trim() || null,
     items: validItems.map(it => ({ lot_number: it.lot_number, quantity: it.quantity })),

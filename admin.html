@@ -1574,8 +1574,9 @@ html.dark .card {
     <div class="modal-body">
       <div class="form-section">
         <h3>👤 Client</h3>
-        <input id="orderBrand" placeholder="Nom de la marque *" list="brandsList">
-        <datalist id="brandsList"></datalist>
+        <select id="orderBrand" style="margin:0;">
+          <option value="">— اختر العلامة المسجّلة —</option>
+        </select>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <input id="orderBrandPhone" placeholder="📱 Téléphone" type="tel">
           <input id="orderBrandEmail" placeholder="📧 Email" type="email">
