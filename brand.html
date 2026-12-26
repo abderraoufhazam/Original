@@ -2441,15 +2441,12 @@ async function loadBrandCodes() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return;
 
-    const brandName = session.user.user_metadata?.brand_name;
-    if (!brandName) return;
-
-    // جلب كل الأكواد الخاصة بهذه الماركة
+    // جلب كل الأكواد المملوكة لهذه العلامة (عبر user_id وليس الاسم)
     const { data, error } = await sb
       .from("qr_codes")
       .select("lot, secret_status")
-      .ilike("brand", `%${brandName}%`)
-      .limit(5000);
+      .eq("user_id", session.user.id)
+      .limit(100000);
 
     if (error) throw error;
 
@@ -2463,7 +2460,7 @@ async function loadBrandCodes() {
     data.forEach(code => {
       const lot = code.lot || "غير محدد";
       if (!lotsMap[lot]) {
-        lotsMap[lot] = { lot, UNUSED: 0, USED: 0, PENDING: 0, DISABLED: 0, total: 0 };
+        lotsMap[lot] = { lot, UNUSED: 0, USED: 0, PENDING: 0, DISABLED: 0, EXPIRED: 0, DELETED: 0, total: 0 };
       }
       const status = code.secret_status || "UNKNOWN";
       if (lotsMap[lot][status] !== undefined) {
@@ -2498,22 +2495,30 @@ function renderBrandLots() {
           <div class="batch-lot" style="font-size: 16px;">📦 Lot ${escapeHtml(lot.lot)}</div>
           <div class="batch-date" style="font-weight: 700; color: var(--text);">${lot.total} codes</div>
         </div>
-        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
           <div style="text-align: center; padding: 10px; background: rgba(16, 185, 129, 0.1); border-radius: 10px;">
             <div style="font-size: 18px; font-weight: 900; color: #10b981;">${lot.UNUSED}</div>
-            <div style="font-size: 10px; font-weight: 800; color: #10b981;">Actifs</div>
+            <div style="font-size: 10px; font-weight: 800; color: #10b981;">غير مستعمل</div>
           </div>
           <div style="text-align: center; padding: 10px; background: rgba(29, 123, 208, 0.1); border-radius: 10px;">
             <div style="font-size: 18px; font-weight: 900; color: #14b8a6;">${lot.USED}</div>
-            <div style="font-size: 10px; font-weight: 800; color: #14b8a6;">Utilisés</div>
+            <div style="font-size: 10px; font-weight: 800; color: #14b8a6;">مستعمل</div>
+          </div>
+          <div style="text-align: center; padding: 10px; background: rgba(239, 68, 68, 0.1); border-radius: 10px;">
+            <div style="font-size: 18px; font-weight: 900; color: #ef4444;">${lot.DISABLED}</div>
+            <div style="font-size: 10px; font-weight: 800; color: #ef4444;">موقف</div>
+          </div>
+          <div style="text-align: center; padding: 10px; background: rgba(100, 116, 139, 0.12); border-radius: 10px;">
+            <div style="font-size: 18px; font-weight: 900; color: #475569;">${lot.DELETED}</div>
+            <div style="font-size: 10px; font-weight: 800; color: #475569;">محذوف</div>
           </div>
           <div style="text-align: center; padding: 10px; background: rgba(245, 158, 11, 0.1); border-radius: 10px;">
             <div style="font-size: 18px; font-weight: 900; color: #f59e0b;">${lot.PENDING}</div>
             <div style="font-size: 10px; font-weight: 800; color: #f59e0b;">En attente</div>
           </div>
-          <div style="text-align: center; padding: 10px; background: rgba(239, 68, 68, 0.1); border-radius: 10px;">
-            <div style="font-size: 18px; font-weight: 900; color: #ef4444;">${lot.DISABLED}</div>
-            <div style="font-size: 10px; font-weight: 800; color: #ef4444;">Désactivés</div>
+          <div style="text-align: center; padding: 10px; background: rgba(148, 163, 184, 0.12); border-radius: 10px;">
+            <div style="font-size: 18px; font-weight: 900; color: #64748b;">${lot.EXPIRED}</div>
+            <div style="font-size: 10px; font-weight: 800; color: #64748b;">Expirés</div>
           </div>
         </div>
       </div>
