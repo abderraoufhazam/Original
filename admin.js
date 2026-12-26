@@ -1662,6 +1662,31 @@ if (lotInput) {
     }, 500);
   });
 }
+// ربط الأكواد بعلامة مسجّلة: قائمة اختيار الشركات المسجّلة
+window.__selectedBrandUserId = null;
+window.loadBrandSelect = async function () {
+  const sel = $("brandSelect");
+  if (!sel) return;
+  try {
+    const { data, error } = await sb.from("brands").select("user_id, brand_name").order("brand_name");
+    if (error) { console.warn("brands load:", error); return; }
+    const rows = (data || []).filter(b => b && b.brand_name);
+    sel.innerHTML = `<option value="">— اختر شركة مسجّلة (أو اكتب اسم جديد) —</option>` +
+      rows.map(b => `<option value="${escapeHtml(b.user_id)}" data-name="${escapeHtml(b.brand_name)}">${escapeHtml(b.brand_name)}</option>`).join("");
+  } catch (e) { console.warn("brands load err:", e); }
+};
+const _bs = $("brandSelect");
+if (_bs) _bs.onchange = () => {
+  const opt = _bs.selectedOptions[0];
+  window.__selectedBrandUserId = _bs.value || null;
+  if (_bs.value) {
+    const name = opt.getAttribute("data-name") || "";
+    const brandInput = $("brand");
+    if (brandInput) brandInput.value = name;
+  }
+};
+loadBrandSelect();
+
 const _cb = $("createBtn");
 if (_cb) _cb.onclick = async () => {
   const { data: { session } } = await sb.auth.getSession();
@@ -1702,7 +1727,7 @@ const lotValue = $("lot").value.trim();
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
       body: JSON.stringify({
-        brand, product_name: $("product_name").value.trim() || null, reference: $("reference").value.trim() || null,
+        brand, brand_user_id: window.__selectedBrandUserId || null, product_name: $("product_name").value.trim() || null, reference: $("reference").value.trim() || null,
         lot: $("lot").value.trim() || null, manufacture_date: $("manufacture_date").value || null,
         expiry_date: $("expiry_date").value || null, product_image: $("product_image").value.trim() || null,
         logo_url: $("logo_url").value.trim() || null, instagram_url: $("instagram_url").value.trim() || null,
