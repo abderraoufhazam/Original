@@ -1544,10 +1544,11 @@ async function handleBrandRiskSummary(req, res) {
     if (!SUPABASE_URL) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
     const token = String(req.headers.authorization || (req.body && req.body.access_token) || '').replace(/^Bearer\s+/i, '').trim();
     if (!token) return res.status(401).json({ status: 'ERROR', message: 'غير مصادق عليه' });
+    const period = (req.body && req.body.period) || null;
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/brand_get_risk_summary`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': `Bearer ${token}` },
-      body: '{}'
+      body: JSON.stringify({ p_period: period })
     });
     if (!r.ok) { console.error('brand-risk rpc failed:', r.status); return res.status(502).json({ status: 'ERROR', message: 'Analyse indisponible' }); }
     const data = await r.json();
