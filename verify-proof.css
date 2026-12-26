@@ -11,12 +11,20 @@
   background: linear-gradient(135deg, #16a34a, #22c55e);
   display: grid; place-items: center;
   box-shadow: 0 8px 18px -6px rgba(22, 163, 74, 0.5);
-  animation: pop-in .4s cubic-bezier(.34,1.56,.64,1);
+  animation: pop-in .4s cubic-bezier(.34,1.56,.64,1), checkPulse 2.2s ease-in-out .5s infinite;
 }
 .p-check svg { width: 22px; height: 22px; }
+@keyframes checkPulse {
+  0%, 100% { box-shadow: 0 8px 18px -6px rgba(22,163,74,.5); }
+  50% { box-shadow: 0 8px 28px -4px rgba(22,163,74,.8); }
+}
 .p-head-text { flex: 1; min-width: 0; }
-.p-title { font-size: 18px; font-weight: 900; color: #16a34a; line-height: 1.15; }
+.p-title { font-size: 22px; font-weight: 900; color: #16a34a; line-height: 1.15; animation: titleGlow 2.2s ease-in-out infinite; }
 .p-date { font-size: 11px; color: #64748b; }
+@keyframes titleGlow {
+  0%, 100% { text-shadow: 0 0 0 rgba(22,163,74,0); transform: scale(1); }
+  50% { text-shadow: 0 0 16px rgba(22,163,74,.55); transform: scale(1.05); }
+}
 @keyframes pop-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* Identity: names on top (full width, wrapping), logo + product image below */
@@ -117,6 +125,7 @@
 /* ===== Responsive: wider card + two-column identity on desktop/tablet ===== */
 @media (min-width: 680px) {
   .result-modal-box { max-width: 700px !important; }
+  .p-title { font-size: 30px; }
   .p-identity { flex-direction: row; align-items: center; gap: 28px; }
   .p-names { text-align: start; }
   .p-media { flex-direction: row; gap: 18px; }
