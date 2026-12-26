@@ -1307,11 +1307,12 @@ async function handleWilayaStats(req, res) {
     const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
     if (!token) return res.status(401).json({ status: 'ERROR', message: 'غير مصادق عليه' });
 
-    // اسم العلامة من حساب المستخدم
+    // اسم العلامة من حساب المستخدم + معرف المستخدم
     let brandName = '';
+    let userId = '';
     try {
       const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
-      if (u.ok) { const ud = await u.json(); brandName = String((ud.user_metadata && ud.user_metadata.brand_name) || '').trim(); }
+      if (u.ok) { const ud = await u.json(); brandName = String((ud.user_metadata && ud.user_metadata.brand_name) || '').trim(); userId = String(ud.id || ''); }
     } catch (e) {}
     if (!brandName) return res.status(200).json({ status: 'OK', from: null, to: null, rows: [] });
 
@@ -1321,15 +1322,26 @@ async function handleWilayaStats(req, res) {
 
     const h = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
     const enc = encodeURIComponent;
-    const brandF = `ilike.${enc('%' + brandName + '%')}`;
+
+    // مطابقة متسامحة: تجاهل الحالة والمسافات والرموز
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const aliases = new Set([norm(brandName)]);
+    if (userId) {
+      try {
+        const bres = await fetch(`${SUPABASE_URL}/rest/v1/brands?user_id=eq.${enc(userId)}&select=brand_name&limit=1`, { headers: h });
+        if (bres.ok) { const b = await bres.json(); if (b && b[0] && b[0].brand_name) aliases.add(norm(b[0].brand_name)); }
+        const cres = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${enc(userId)}&select=brand&limit=1000`, { headers: h });
+        if (cres.ok) { const cs = await cres.json(); (cs || []).forEach(c => { if (c && c.brand) aliases.add(norm(c.brand)); }); }
+      } catch (e) {}
+    }
 
     const [vr, rr] = await Promise.all([
-      fetch(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result&brand=${brandF}&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=50000`, { headers: h }),
-      fetch(`${SUPABASE_URL}/rest/v1/fake_reports?select=wilaya&product_brand=${brandF}&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=20000`, { headers: h })
+      fetch(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result,brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=50000`, { headers: h }),
+      fetch(`${SUPABASE_URL}/rest/v1/fake_reports?select=wilaya,product_brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=20000`, { headers: h })
     ]);
 
-    const vrows = vr.ok ? await vr.json() : [];
-    const rrows = rr.ok ? await rr.json() : [];
+    const vrows = (vr.ok ? await vr.json() : []).filter(r => aliases.has(norm(r.brand)));
+    const rrows = (rr.ok ? await rr.json() : []).filter(r => aliases.has(norm(r.product_brand)));
 
     const agg = {};
     const ensure = (code) => {
