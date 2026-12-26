@@ -2159,7 +2159,12 @@ async function init() {
   $("brandLoading").classList.add("hidden");
   $("brandApp").classList.remove("hidden");
 
-  const brandName = meta.brand_name || "Marque";
+  let brandName = meta.brand_name || "Marque";
+  // قراءة الاسم الحديث من قاعدة البيانات (لأن user_metadata قد يكون قديماً في الجلسة)
+  try {
+    const { data: bm } = await sb.from("brands").select("brand_name").eq("user_id", session.user.id).limit(1);
+    if (bm && bm[0] && bm[0].brand_name) brandName = bm[0].brand_name;
+  } catch (e) { /* ignore */ }
   $("brandName").textContent = brandName;
   $("heroName").textContent = brandName;
 
@@ -2230,6 +2235,7 @@ if ($("confirmRenameBtn")) $("confirmRenameBtn").onclick = async () => {
     if (d.status === "OK") {
       showRenameMsg("تم تغيير الاسم بنجاح", false);
       toast("✅ تم تغيير اسم العلامة", "success");
+      try { await sb.auth.refreshSession(); } catch (e) {}
       setTimeout(() => window.location.reload(), 900);
     } else {
       showRenameMsg(d.message || "Erreur", true);
