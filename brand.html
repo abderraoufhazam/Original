@@ -1121,8 +1121,8 @@
     ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
   
     .dr-btn{padding:6px 14px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);border-radius:100px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
-    .dr-btn:hover{color:var(--text);border-color:var(--primary,#059669)}
-    .dr-btn.active{background:linear-gradient(135deg,#059669,#0ea96b);color:#fff;border-color:transparent}
+    .dr-btn:hover{color:var(--text);border-color:var(--primary,#1e40af)}
+    .dr-btn.active{background:linear-gradient(135deg,#1e40af,#0ea96b);color:#fff;border-color:transparent}
 
 </style>
 </head>
@@ -1206,6 +1206,7 @@
           <div class="user-name" id="brandName">Marque</div>
           <div class="user-role">Compte marque</div>
         </div>
+        <button class="logout-mini" id="renameBrandBtn" title="تغيير اسم العلامة" style="margin-right:6px;">✏️</button>
         <button class="logout-mini" id="logoutBtn" title="Déconnexion">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -1491,6 +1492,25 @@
   </main>
 </div>
 
+<div id="renameModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>✏️ تغيير اسم العلامة</h2>
+      <button class="modal-close" id="closeRenameModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">سيتم تحديث الاسم في كل الأماكن: الأكواد، الطلبات، الفواتير، السجلات.</p>
+      <label style="font-size:11px;font-weight:800;color:var(--text-secondary);display:block;margin-bottom:6px;">الاسم الجديد (بالفرنسية)</label>
+      <input id="renameBrandInput" placeholder="Nouveau nom de marque">
+      <div id="renameBrandMsg" class="hidden" style="margin-top:10px;font-size:12px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelRenameBtn">إلغاء</button>
+      <button class="btn btn-primary" id="confirmRenameBtn">حفظ</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-container" id="toastContainer"></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -1547,9 +1567,9 @@ function getThemeColors() {
   const isDark = document.documentElement.classList.contains("dark");
   return {
     text: isDark ? "#94a3b8" : "#64748b",
-    grid: isDark ? "rgba(148, 163, 184, 0.08)" : "rgba(6, 78, 59, 0.05)",
-    primary: "#fbbf24",
-    gold: "#f59e0b"
+    grid: isDark ? "rgba(148, 163, 184, 0.08)" : "rgba(30, 58, 95, 0.05)",
+    primary: "#14b8a6",
+    gold: "#14b8a6"
   };
 }
 
@@ -1668,14 +1688,14 @@ async function loadDailyChart() {
         datasets: [{
           label: "Vérifications",
           data: counts,
-          borderColor: "#fbbf24",
+          borderColor: "#14b8a6",
           backgroundColor: gradient,
           borderWidth: 2.5,
           fill: true,
           tension: 0.4,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointHoverBackgroundColor: "#fbbf24",
+          pointHoverBackgroundColor: "#14b8a6",
           pointHoverBorderColor: "#fff",
           pointHoverBorderWidth: 2
         }]
@@ -1686,7 +1706,7 @@ async function loadDailyChart() {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: "#064e3b",
+            backgroundColor: "#1e3a5f",
             titleColor: "#fff",
             bodyColor: "#dfe6ef",
             padding: 12,
@@ -1722,7 +1742,7 @@ function renderStatusChart(stats) {
       labels: ["Actifs", "Utilisés", "En attente", "Désactivés"],
       datasets: [{
         data: [stats.unused || 0, stats.used || 0, stats.pending || 0, stats.disabled || 0],
-        backgroundColor: ["#10b981", "#fbbf24", "#f59e0b", "#ef4444"],
+        backgroundColor: ["#10b981", "#14b8a6", "#f59e0b", "#ef4444"],
         borderWidth: 0,
         hoverOffset: 8
       }]
@@ -1744,7 +1764,7 @@ function renderStatusChart(stats) {
           }
         },
         tooltip: {
-          backgroundColor: "#064e3b",
+          backgroundColor: "#1e3a5f",
           titleColor: "#fff",
           bodyColor: "#dfe6ef",
           padding: 12,
@@ -1798,7 +1818,7 @@ function renderWilayaChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: "#064e3b",
+          backgroundColor: "#1e3a5f",
           titleColor: "#fff",
           bodyColor: "#dfe6ef",
           padding: 12,
@@ -2177,6 +2197,51 @@ $("logoutBtn").onclick = async () => {
   window.location.href = "/";
 };
 
+// تغيير اسم العلامة التجارية
+function showRenameMsg(msg, isErr) {
+  const m = $("renameBrandMsg");
+  if (!m) return;
+  m.classList.remove("hidden");
+  m.textContent = msg;
+  m.style.color = isErr ? "#dc2626" : "#16a34a";
+}
+if ($("renameBrandBtn")) $("renameBrandBtn").onclick = () => {
+  $("renameModal").classList.remove("hidden");
+  $("renameBrandInput").value = "";
+  showRenameMsg("", false);
+  $("renameBrandMsg").classList.add("hidden");
+};
+if ($("closeRenameModal")) $("closeRenameModal").onclick = () => $("renameModal").classList.add("hidden");
+if ($("cancelRenameBtn")) $("cancelRenameBtn").onclick = () => $("renameModal").classList.add("hidden");
+if ($("confirmRenameBtn")) $("confirmRenameBtn").onclick = async () => {
+  const newName = $("renameBrandInput").value.trim();
+  if (!newName) { showRenameMsg("اكتب الاسم الجديد", true); return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { showRenameMsg("Session requise.", true); return; }
+  $("confirmRenameBtn").disabled = true;
+  $("confirmRenameBtn").textContent = "⏳...";
+  try {
+    const res = await fetch("/api/submit?type=brand-rename", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: session.access_token, new_brand_name: newName })
+    });
+    const d = await res.json();
+    if (d.status === "OK") {
+      showRenameMsg("تم تغيير الاسم بنجاح", false);
+      toast("✅ تم تغيير اسم العلامة", "success");
+      setTimeout(() => window.location.reload(), 900);
+    } else {
+      showRenameMsg(d.message || "Erreur", true);
+    }
+  } catch (e) {
+    showRenameMsg("Erreur réseau", true);
+  } finally {
+    $("confirmRenameBtn").disabled = false;
+    $("confirmRenameBtn").textContent = "حفظ";
+  }
+};
+
 init();
 
 async function loadBrandRisk() {
@@ -2273,7 +2338,7 @@ async function loadWilayaChart() {
           label: "عدد التحققات",
           data: values,
           backgroundColor: [
-            "rgba(245, 158, 11, 0.85)",
+            "rgba(20, 184, 166, 0.85)",
             "rgba(29, 123, 208, 0.85)",
             "rgba(16, 185, 129, 0.85)",
             "rgba(245, 158, 11, 0.85)",
@@ -2296,7 +2361,7 @@ async function loadWilayaChart() {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: "#064e3b",
+            backgroundColor: "#1e3a5f",
             titleColor: "#fff",
             bodyColor: "#dfe6ef",
             padding: 12,
@@ -2403,8 +2468,8 @@ function renderBrandLots() {
             <div style="font-size: 10px; font-weight: 800; color: #10b981;">Actifs</div>
           </div>
           <div style="text-align: center; padding: 10px; background: rgba(29, 123, 208, 0.1); border-radius: 10px;">
-            <div style="font-size: 18px; font-weight: 900; color: #fbbf24;">${lot.USED}</div>
-            <div style="font-size: 10px; font-weight: 800; color: #fbbf24;">Utilisés</div>
+            <div style="font-size: 18px; font-weight: 900; color: #14b8a6;">${lot.USED}</div>
+            <div style="font-size: 10px; font-weight: 800; color: #14b8a6;">Utilisés</div>
           </div>
           <div style="text-align: center; padding: 10px; background: rgba(245, 158, 11, 0.1); border-radius: 10px;">
             <div style="font-size: 18px; font-weight: 900; color: #f59e0b;">${lot.PENDING}</div>

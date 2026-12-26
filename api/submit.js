@@ -59,6 +59,7 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (type === 'brand-check')    return handleBrandCheck(req, res);
   if (type === 'brand-register') return handleBrandRegister(req, res);
   if (type === 'brand-login')    return handleBrandLogin(req, res);
+  if (type === 'brand-rename')   return handleBrandRename(req, res);
   
   return res.status(400).json({
     status: 'ERROR',
@@ -1525,6 +1526,82 @@ async function handleBrandRegister(req, res) {
   } catch (e) {
     console.error("brand-register:", e);
     return res.status(500).json({ status: "ERROR", message: "Erreur inattendue" });
+  }
+}
+
+// ── 4) تغيير اسم العلامة التجارية (تحديث شامل في كل الأماكن) ──
+async function handleBrandRename(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !KEY) return res.status(500).json({ status: "ERROR", message: "Configuration manquante" });
+
+    const body = req.body || {};
+    const token = String(req.headers.authorization || body.access_token || "").replace(/^Bearer\s+/i, "").trim();
+    if (!token) return res.status(401).json({ status: "ERROR", message: "Non authentifié" });
+
+    const uRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { "apikey": KEY, "Authorization": `Bearer ${token}` } });
+    if (!uRes.ok) return res.status(401).json({ status: "ERROR", message: "Token invalide" });
+    const user = await uRes.json();
+
+    const oldBrand = String(body.old_brand_name || (user.user_metadata && user.user_metadata.brand_name) || "").trim();
+    const newBrand = String(body.new_brand_name || "").trim();
+    if (!oldBrand) return res.status(400).json({ status: "ERROR", message: "لم يتم العثور على الاسم الحالي" });
+    if (newBrand.length < 2 || newBrand.length > 80) return res.status(400).json({ status: "ERROR", message: "Nom invalide (2-80 caractères)" });
+    if (/[\u0600-\u06FF]/.test(newBrand)) return res.status(400).json({ status: "ERROR", message: "اسم العلامة التجارية يجب أن يكون بالفرنسية (أحرف لاتينية)" });
+    if (oldBrand.toLowerCase() === newBrand.toLowerCase()) return res.status(400).json({ status: "ERROR", message: "الاسم الجديد مطابق للقديم" });
+
+    const norm = normBrandName(newBrand);
+    const svc = { "apikey": KEY, "Authorization": `Bearer ${KEY}` };
+
+    // تحقق من عدم استخدام الاسم الجديد من قبل علامة أخرى
+    const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/brand_names?brand_name_norm=eq.${encodeURIComponent(norm)}&select=user_id&limit=1`, { headers: svc });
+    if (checkRes.ok) {
+      const existing = await checkRes.json();
+      if (Array.isArray(existing) && existing.length > 0 && existing[0].user_id !== user.id) {
+        return res.status(409).json({ status: "CONFLICT", message: "Ce nom de marque est déjà utilisé" });
+      }
+    }
+
+    // تحديث user_metadata (اسم العلامة في الحساب)
+    await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${user.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "apikey": KEY, "Authorization": `Bearer ${KEY}` },
+      body: JSON.stringify({ user_metadata: Object.assign({}, user.user_metadata || {}, { brand_name: newBrand }) })
+    });
+
+    const updated = [];
+    async function patch(table, col, filter, payload) {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filter}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "apikey": KEY, "Authorization": `Bearer ${KEY}`, "Prefer": "return=minimal" },
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) { console.error(`rename ${table}:`, r.status); return false; }
+      updated.push(table);
+      return true;
+    }
+
+    const uid = encodeURIComponent(user.id);
+    const oldEnc = encodeURIComponent(oldBrand);
+
+    await patch("brand_names", "brand_name", `user_id=eq.${uid}`, { brand_name: newBrand, brand_name_norm: norm });
+    await patch("brands", "brand_name", `user_id=eq.${uid}`, { brand_name: newBrand });
+    await patch("brands_meta", "brand_name", `user_id=eq.${uid}`, { brand_name: newBrand });
+    await patch("qr_codes", "brand", `brand=eq.${oldEnc}`, { brand: newBrand });
+    await patch("orders", "brand_name", `brand_name=eq.${oldEnc}`, { brand_name: newBrand });
+    await patch("label_orders", "brand_name", `brand_name=eq.${oldEnc}`, { brand_name: newBrand });
+    await patch("fake_reports", "product_brand", `product_brand=eq.${oldEnc}`, { product_brand: newBrand });
+    await patch("fake_reports_safe", "product_brand", `product_brand=eq.${oldEnc}`, { product_brand: newBrand });
+    await patch("qr_verifications", "brand", `brand=eq.${oldEnc}`, { brand: newBrand });
+    await patch("risk_alerts", "brand", `brand=eq.${oldEnc}`, { brand: newBrand });
+    await patch("verification_risk_events", "brand", `brand=eq.${oldEnc}`, { brand: newBrand });
+    await patch("push_subscriptions", "brand_name", `brand_name=eq.${oldEnc}`, { brand_name: newBrand });
+
+    return res.status(200).json({ status: "OK", old_brand_name: oldBrand, brand_name: newBrand, updated });
+  } catch (e) {
+    console.error("brand-rename:", e);
+    return res.status(500).json({ status: "ERROR", message: "Erreur inattendue", detail: String(e).slice(0, 200) });
   }
 }
 
