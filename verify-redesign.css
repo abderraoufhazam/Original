@@ -6,7 +6,7 @@
   margin: 16px 0 14px;
   padding: 14px 16px;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #dfe6ef;
   border-radius: 14px;
   text-align: start;
 }
@@ -41,7 +41,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--primary, #16A96B);
+  background: var(--primary, #1457d9);
   color: #fff;
   font-size: 12px;
   font-weight: 800;

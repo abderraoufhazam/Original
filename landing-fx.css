@@ -119,7 +119,7 @@ html.dark .report-card-landing:hover{
 
 /* ── 7 · عدّادات الإحصاء ── */
 .stat-num{
-  background:linear-gradient(120deg,var(--brand-blue,#0060C0),var(--brand-green,#16A96B),var(--brand-blue,#0060C0));
+  background:linear-gradient(120deg,var(--brand-blue,#278bff),var(--brand-green,#1457d9),var(--brand-blue,#278bff));
   background-size:220% 100%;
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   animation:fxHue 9s linear infinite;
@@ -160,7 +160,7 @@ html.dark .report-card-landing:hover{
 .fx-ok{
   width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;
   background:rgba(22,169,107,.14);border:1px solid rgba(22,169,107,.42);
-  color:#16A96B;font-size:19px;font-weight:800;
+  color:#1457d9;font-size:19px;font-weight:800;
   animation:fxOkPulse 2.8s ease-in-out infinite;
 }
 @keyframes fxOkPulse{0%,100%{box-shadow:0 0 0 0 rgba(22,169,107,.32)}50%{box-shadow:0 0 0 10px rgba(22,169,107,0)}}
@@ -174,7 +174,7 @@ html.dark .fx-cell{background:rgba(255,255,255,.05);border-color:rgba(255,255,25
 .fx-socials{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
 .fx-socials a{
   display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:100px;font-size:11.5px;
-  background:rgba(0,96,192,.08);border:1px solid rgba(0,96,192,.18);color:var(--brand-blue,#0060C0);
+  background:rgba(0,96,192,.08);border:1px solid rgba(0,96,192,.18);color:var(--brand-blue,#278bff);
   transition:.18s;
 }
 .fx-socials a:hover{background:rgba(0,96,192,.15);transform:translateY(-1px)}
@@ -229,7 +229,7 @@ html.dark .fx-store{background:rgba(255,255,255,.07);border-color:rgba(255,255,2
 .fx-who{display:flex;align-items:center;gap:9px}
 .fx-who i{
   width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;
-  background:linear-gradient(135deg,#0060C0,#16A96B);color:#fff;font-style:normal;font-size:11.5px;font-weight:800;
+  background:linear-gradient(135deg,#278bff,#1457d9);color:#fff;font-style:normal;font-size:11.5px;font-weight:800;
 }
 .fx-who b{display:block;font-size:12.8px}
 .fx-who span{font-size:11.2px;opacity:.6}
@@ -260,7 +260,7 @@ html.dark .fx-store{background:rgba(255,255,255,.07);border-color:rgba(255,255,2
 .pin{
   position:absolute;width:25px;height:25px;border-radius:50%;
   display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;
-  background:linear-gradient(135deg,#0060C0,#16A96B);
+  background:linear-gradient(135deg,#278bff,#1457d9);
   border:2px solid #fff;box-shadow:0 4px 12px rgba(0,31,82,.35);
   animation:pinPulse 2.6s ease-in-out infinite;
 }
@@ -278,7 +278,7 @@ html.dark .fx-store{background:rgba(255,255,255,.07);border-color:rgba(255,255,2
 .fx-label-legend b{
   width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;
   font-size:10.5px;font-weight:800;color:#fff;
-  background:linear-gradient(135deg,#0060C0,#16A96B);
+  background:linear-gradient(135deg,#278bff,#1457d9);
 }
 
 html.dark .fx-label-figure{filter:drop-shadow(0 22px 34px rgba(0,0,0,.6))}

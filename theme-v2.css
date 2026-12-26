@@ -29,7 +29,7 @@ body.v2 .page-content, body.v2 main, body.v2 section{
 .v2-aurora span{position:absolute;border-radius:50%;opacity:.5;animation:v2float 16s ease-in-out infinite}
 .v2-aurora .a1{width:560px;height:560px;background:#0060ff;top:-12%;left:-8%}
 .v2-aurora .a2{width:480px;height:480px;background:#0fff9c;top:32%;right:-14%;animation-delay:-5s}
-.v2-aurora .a3{width:400px;height:400px;background:#0060c0;bottom:-12%;left:28%;animation-delay:-11s}
+.v2-aurora .a3{width:400px;height:400px;background:#278bff;bottom:-12%;left:28%;animation-delay:-11s}
 @keyframes v2float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(50px,-60px) scale(1.15)}}
 .v2-grid,.v2-particles,.v2-spot{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .v2-grid{opacity:.16}
