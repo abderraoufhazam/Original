@@ -114,6 +114,7 @@ async function handleUpdateLot(req, res) {
       whatsapp, website_url, reorder_url,
       show_whatsapp, show_website_url, show_reorder_url, show_instagram, show_facebook, show_tiktok,
       show_brand, show_product_name, show_logo, show_product_image, show_reference, show_thank_you, show_manufacture_date, show_expiry_date,
+      filter_brand,
       access_token
     } = req.body || {};
 
@@ -191,10 +192,12 @@ async function handleUpdateLot(req, res) {
       show_manufacture_date: showFlag(show_manufacture_date),
       show_expiry_date: showFlag(show_expiry_date)
     };
+    if (brand && brand.trim) fields.brand = brand.trim();
 
-    // 🔒 S3: نطاق PATCH — المالك: lot + user_id؛ الأدمن: lot + brand
+    // 🔒 S3: نطاق PATCH — المالك: lot + user_id؛ الأدمن: lot + brand (القديم)
+    const filterBrand = String((filter_brand || brand) || '').trim();
     const filter = isAdmin
-      ? `lot=eq.${encodeURIComponent(lot.trim())}&brand=eq.${encodeURIComponent(brand.trim())}`
+      ? `lot=eq.${encodeURIComponent(lot.trim())}&brand=eq.${encodeURIComponent(filterBrand)}`
       : `lot=eq.${encodeURIComponent(lot.trim())}&user_id=eq.${encodeURIComponent(userId)}`;
 
     const updRes = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?${filter}`, {

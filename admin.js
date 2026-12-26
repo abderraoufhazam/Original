@@ -1871,6 +1871,7 @@ if (_llb) _llb.onclick = async () => {
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
       <h3 style="font-size:14px;font-weight:800;margin:0 0 12px;">✏️ تعديل معلومات اللوط</h3>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">اسم الشركة</label><input id="editBrand" value="${ev(loadedLotBrand)}" placeholder="اسم الشركة"></div>
         <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">اسم المنتج</label><input id="editProductName" value="${ev(meta.product_name)}" placeholder="مثال: سيروم 30 مل"></div>
         <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">المرجع</label><input id="editReference" value="${ev(meta.reference)}" placeholder="REF-001"></div>
         <div><label style="font-size:11px;font-weight:700;color:var(--text-tertiary);">تاريخ التصنيع</label><input type="date" id="editManufacture" value="${mf(meta.manufacture_date)}"></div>
@@ -1912,7 +1913,8 @@ if (_llb) _llb.onclick = async () => {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           lot: loadedLot,
-          brand: loadedLotBrand,
+          brand: $("editBrand").value,
+          filter_brand: loadedLotBrand,
           product_name: $("editProductName").value,
           reference: $("editReference").value,
           manufacture_date: $("editManufacture").value,
