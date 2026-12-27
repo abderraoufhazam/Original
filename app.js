@@ -521,13 +521,24 @@ function imgToDataUrl(url) {
     if (!url) return resolve(null);
     try {
       fetch(url, { mode: "cors" })
-        .then((res) => { if (!res.ok) return resolve(null); return res.blob(); })
+        .then((res) => { if (!res.ok) throw new Error("bad status"); return res.blob(); })
         .then((blob) => {
-          if (!blob) return resolve(null);
-          const fr = new FileReader();
-          fr.onload = () => resolve(fr.result);
-          fr.onerror = () => resolve(null);
-          fr.readAsDataURL(blob);
+          const objUrl = URL.createObjectURL(blob);
+          return new Promise((res2, rej2) => {
+            const img = new Image();
+            img.onload = () => res2(img);
+            img.onerror = () => rej2(new Error("decode fail"));
+            img.src = objUrl;
+          });
+        })
+        .then((img) => {
+          try {
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            c.getContext("2d").drawImage(img, 0, 0);
+            resolve(c.toDataURL("image/jpeg", 0.92));
+          } catch (e) { resolve(null); }
         })
         .catch(() => resolve(null));
     } catch (e) { resolve(null); }
