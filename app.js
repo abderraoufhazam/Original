@@ -469,8 +469,8 @@ function proofSeal() {
 function buildProofCard(p, shareUrl, isFull) {
   const brand = String(p.brand || "").trim();
   const product = String(p.product_name || "").trim();
-  const logo = safeUrlX(p.logo_url || "");
-  const pimg = safeUrlX(p.product_image || "");
+  const logo = p._logoData || safeUrlX(p.logo_url || "");
+  const pimg = p._imgData || safeUrlX(p.product_image || "");
   const now = new Date();
   const dateStr = now.toLocaleDateString("fr-FR") + "  " + now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const slug = (String(shareUrl || "").split("?s=")[1] || "").slice(0, 6).toUpperCase();
@@ -516,13 +516,35 @@ function buildProofCard(p, shareUrl, isFull) {
     </div>
   </div>`;
 }
+function imgToDataUrl(url) {
+  return new Promise((resolve) => {
+    if (!url) return resolve(null);
+    try {
+      fetch(url, { mode: "cors" })
+        .then((res) => { if (!res.ok) return resolve(null); return res.blob(); })
+        .then((blob) => {
+          if (!blob) return resolve(null);
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = () => resolve(null);
+          fr.readAsDataURL(blob);
+        })
+        .catch(() => resolve(null));
+    } catch (e) { resolve(null); }
+  });
+}
 async function renderProofCard(p, shareUrl) {
   const isFull = !!p.product_image;
+  // تحميل الصور كـ data URL (موثوق: يتجاوز مشاكل CORS/الروابط المنتهية — الصورة المكسورة تُحذف بهدوء)
+  const [logoData, imgData] = await Promise.all([
+    imgToDataUrl(safeUrlX(p.logo_url || "")),
+    imgToDataUrl(safeUrlX(p.product_image || ""))
+  ]);
   let card = document.getElementById("proofCard");
   if (!card) { card = document.createElement("div"); card.id = "proofCard"; document.body.appendChild(card); }
   const lang = currentLangCode();
   card.dir = (lang === "ar") ? "rtl" : "ltr";
-  card.innerHTML = buildProofCard(p, shareUrl, isFull);
+  card.innerHTML = buildProofCard(Object.assign({}, p, { _logoData: logoData, _imgData: imgData }), shareUrl, isFull);
   try {
     await Promise.all([
       document.fonts.load('400 40px "Aref Ruqaa"'),
@@ -600,8 +622,8 @@ function renderPremiumOriginal(data) {
       ${(p.show_reference !== false && p.reference) ? `<div class="p-reference"><span class="p-ref-label">${escapeHtml(t("productLabel"))}</span><span class="p-ref-value">${escapeHtml(p.reference)}</span></div>` : ""}
       ${contactHtml}
       <div class="p-actions">
-        <button type="button" class="proof-action proof-download" id="proofDownload"><span>⬇️</span><span>${escapeHtml(t("downloadProof"))}</span></button>
-        <button type="button" class="proof-action proof-share" id="proofShare"><span>📤</span><span>${escapeHtml(t("shareProof"))}</span></button>
+        <button type="button" class="proof-action proof-download" id="proofDownload" title="${escapeHtml(t("downloadProof"))}" aria-label="${escapeHtml(t("downloadProof"))}">⬇️</button>
+        <button type="button" class="proof-action proof-share" id="proofShare" title="${escapeHtml(t("shareProof"))}" aria-label="${escapeHtml(t("shareProof"))}">📤</button>
       </div>
       ${detailsHtml ? `<details class="p-details"><summary>📋 ${escapeHtml(t("detailsLabel"))}</summary><div class="card-details">${detailsHtml}</div></details>` : ""}
     </div>
