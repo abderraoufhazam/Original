@@ -556,6 +556,18 @@ async function renderProofCard(p, shareUrl) {
   const lang = currentLangCode();
   card.dir = (lang === "ar") ? "rtl" : "ltr";
   card.innerHTML = buildProofCard(Object.assign({}, p, { _logoData: logoData, _imgData: imgData }), shareUrl, isFull);
+  // إصلاح html2canvas: لا يرسم الصور المحددة بـmax-width فقط — ننتظر تحميلها ونضبط أبعاداً صريحة
+  const imgs = Array.from(card.querySelectorAll("img"));
+  await Promise.all(imgs.map((im) => (im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 5000); }))));
+  imgs.forEach((im) => {
+    if (im.naturalWidth && im.offsetWidth && im.offsetHeight) {
+      im.style.width = im.offsetWidth + "px";
+      im.style.height = im.offsetHeight + "px";
+      im.style.maxWidth = "none";
+      im.style.maxHeight = "none";
+      im.style.objectFit = "fill";
+    }
+  });
   try {
     await Promise.all([
       document.fonts.load('400 40px "Aref Ruqaa"'),
