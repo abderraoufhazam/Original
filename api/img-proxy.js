@@ -1,6 +1,7 @@
 // api/img-proxy.js
 // وسيط صور: يجلب الصورة من مضيفها الأصلي عبر الخادم ويعيدها بترويسة CORS
 // (يتجاوز قيود CSP على المتصفح وحجب المضيفين، ويرفض المضيفين غير المسموحين)
+// S4-26.2
 const ALLOWED = [
   'i.postimg.cc', 'postimg.cc', 'postimages.org', 'i.postimages.org',
   'imgto.link', 'imagepaste.org', 'freetextospeech.com',
