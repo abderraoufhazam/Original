@@ -453,7 +453,7 @@ const PROOF_NAVY = "#14213D";
 const PROOF_GOLD = "#C9A227";
 const PROOF_GOLD_TXT = "#b8962e";
 const PROOF_IVORY = "#FCFAF4";
-const PROOF_FOIL = "background:linear-gradient(105deg,#8a6d1f 0%,#e9cd70 25%,#b8962e 50%,#f3dd8e 75%,#8a6d1f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#b8962e;";
+const PROOF_FOIL = "color:#b8962e;";
 function proofOrnament() {
   return `<svg viewBox="0 0 300 40" width="300" height="40" xmlns="http://www.w3.org/2000/svg" style="margin:24px 0 8px;display:inline-block"><g stroke="${PROOF_GOLD}" stroke-width="1.3" fill="none" opacity=".9"><path d="M8 26 Q80 10 150 24"/><path d="M292 26 Q220 10 150 24"/></g><g fill="${PROOF_GOLD}"><ellipse cx="46" cy="20" rx="7.5" ry="2.7" transform="rotate(-25 46 20)"/><ellipse cx="78" cy="15" rx="7.5" ry="2.7" transform="rotate(-13 78 15)"/><ellipse cx="112" cy="16" rx="7.5" ry="2.7" transform="rotate(-4 112 16)"/><ellipse cx="254" cy="20" rx="7.5" ry="2.7" transform="rotate(25 254 20)"/><ellipse cx="222" cy="15" rx="7.5" ry="2.7" transform="rotate(13 222 15)"/><ellipse cx="188" cy="16" rx="7.5" ry="2.7" transform="rotate(4 188 16)"/></g><circle cx="150" cy="22" r="5" fill="${PROOF_GOLD}"/><circle cx="150" cy="22" r="2.2" fill="${PROOF_IVORY}"/></svg>`;
 }
@@ -480,7 +480,6 @@ function buildProofCard(p, shareUrl, isFull) {
   const imgHtml = (isFull && pimg) ? `<div style="margin:22px 0 4px"><div style="background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:18px;padding:10px;display:inline-block;box-shadow:0 14px 34px -14px rgba(138,109,31,.45)"><img src="${escapeHtml(pimg)}" style="max-width:270px;max-height:235px;object-fit:contain;border-radius:10px;display:block" alt=""></div></div>` : "";
   return `
   <div style="width:1080px;height:${H}px;background:${PROOF_IVORY};position:relative;font-family:'Cairo',Arial,sans-serif;color:${PROOF_NAVY};overflow:hidden">
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(201,162,39,.05) 0 1.5px,rgba(201,162,39,0) 1.5px 30px),repeating-linear-gradient(-45deg,rgba(201,162,39,.05) 0 1.5px,rgba(201,162,39,0) 1.5px 30px)"></div>
     <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 0%, rgba(201,162,39,.09), rgba(201,162,39,0) 50%)"></div>
     <div style="position:absolute;top:22px;left:22px;right:22px;bottom:22px;border:2.5px solid ${PROOF_GOLD}"></div>
     <div style="position:absolute;top:31px;left:31px;right:31px;bottom:31px;border:1px solid ${PROOF_NAVY};opacity:.45"></div>
@@ -518,7 +517,7 @@ function buildProofCard(p, shareUrl, isFull) {
   </div>`;
 }
 async function renderProofCard(p, shareUrl) {
-  const isFull = !!(p.product_name && p.product_image);
+  const isFull = !!p.product_image;
   let card = document.getElementById("proofCard");
   if (!card) { card = document.createElement("div"); card.id = "proofCard"; document.body.appendChild(card); }
   const lang = currentLangCode();
