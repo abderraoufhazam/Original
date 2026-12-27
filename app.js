@@ -453,14 +453,9 @@ const PROOF_NAVY = "#14213D";
 const PROOF_GOLD = "#C9A227";
 const PROOF_GOLD_TXT = "#b8962e";
 const PROOF_IVORY = "#FCFAF4";
+const PROOF_FOIL = "background:linear-gradient(105deg,#8a6d1f 0%,#e9cd70 25%,#b8962e 50%,#f3dd8e 75%,#8a6d1f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#b8962e;";
 function proofOrnament() {
-  return `<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:24px 0 8px">
-    <div style="height:1px;width:118px;background:linear-gradient(90deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
-    <div style="width:11px;height:11px;border:2px solid ${PROOF_GOLD};transform:rotate(45deg)"></div>
-    <div style="width:6px;height:6px;background:${PROOF_GOLD};transform:rotate(45deg)"></div>
-    <div style="width:11px;height:11px;border:2px solid ${PROOF_GOLD};transform:rotate(45deg)"></div>
-    <div style="height:1px;width:118px;background:linear-gradient(270deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
-  </div>`;
+  return `<svg viewBox="0 0 300 40" width="300" height="40" xmlns="http://www.w3.org/2000/svg" style="margin:24px 0 8px;display:inline-block"><g stroke="${PROOF_GOLD}" stroke-width="1.3" fill="none" opacity=".9"><path d="M8 26 Q80 10 150 24"/><path d="M292 26 Q220 10 150 24"/></g><g fill="${PROOF_GOLD}"><ellipse cx="46" cy="20" rx="7.5" ry="2.7" transform="rotate(-25 46 20)"/><ellipse cx="78" cy="15" rx="7.5" ry="2.7" transform="rotate(-13 78 15)"/><ellipse cx="112" cy="16" rx="7.5" ry="2.7" transform="rotate(-4 112 16)"/><ellipse cx="254" cy="20" rx="7.5" ry="2.7" transform="rotate(25 254 20)"/><ellipse cx="222" cy="15" rx="7.5" ry="2.7" transform="rotate(13 222 15)"/><ellipse cx="188" cy="16" rx="7.5" ry="2.7" transform="rotate(4 188 16)"/></g><circle cx="150" cy="22" r="5" fill="${PROOF_GOLD}"/><circle cx="150" cy="22" r="2.2" fill="${PROOF_IVORY}"/></svg>`;
 }
 function proofSeal() {
   return `<div style="position:relative;width:120px;height:120px;transform:rotate(-8deg)">
@@ -485,6 +480,7 @@ function buildProofCard(p, shareUrl, isFull) {
   const imgHtml = (isFull && pimg) ? `<div style="margin:22px 0 4px"><div style="background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:18px;padding:10px;display:inline-block;box-shadow:0 14px 34px -14px rgba(138,109,31,.45)"><img src="${escapeHtml(pimg)}" style="max-width:270px;max-height:235px;object-fit:contain;border-radius:10px;display:block" alt=""></div></div>` : "";
   return `
   <div style="width:1080px;height:${H}px;background:${PROOF_IVORY};position:relative;font-family:'Cairo',Arial,sans-serif;color:${PROOF_NAVY};overflow:hidden">
+    <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(201,162,39,.05) 0 1.5px,rgba(201,162,39,0) 1.5px 30px),repeating-linear-gradient(-45deg,rgba(201,162,39,.05) 0 1.5px,rgba(201,162,39,0) 1.5px 30px)"></div>
     <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 0%, rgba(201,162,39,.09), rgba(201,162,39,0) 50%)"></div>
     <div style="position:absolute;top:22px;left:22px;right:22px;bottom:22px;border:2.5px solid ${PROOF_GOLD}"></div>
     <div style="position:absolute;top:31px;left:31px;right:31px;bottom:31px;border:1px solid ${PROOF_NAVY};opacity:.45"></div>
@@ -497,12 +493,12 @@ function buildProofCard(p, shareUrl, isFull) {
       <div style="display:flex;align-items:center;justify-content:center;gap:18px">
         <div style="width:84px;height:84px;border-radius:50%;background:#fff;border:2.5px solid ${PROOF_GOLD};padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px -10px rgba(138,109,31,.45)"><img src="/icon.png" style="width:100%;height:100%;object-fit:contain;border-radius:50%" alt=""></div>
         <div style="text-align:right">
-          <div style="font-family:'Marcellus',serif;font-size:30px;letter-spacing:7px;color:${PROOF_GOLD_TXT}">ORDIZ</div>
+          <div style="font-family:'Marcellus',serif;font-size:30px;letter-spacing:7px;${PROOF_FOIL}">ORDIZ</div>
           <div style="font-size:11.5px;color:#9a7d25;letter-spacing:4px;margin-top:4px">CERTIFICATE OF AUTHENTICITY</div>
         </div>
       </div>
       ${proofOrnament()}
-      <h1 style="font-family:'Aref Ruqaa',serif;font-size:60px;font-weight:400;margin:2px 0 8px;color:${PROOF_GOLD_TXT}">شهادة أصالة</h1>
+      <h1 style="font-family:'Aref Ruqaa',serif;font-size:60px;font-weight:400;margin:2px 0 8px;${PROOF_FOIL}">شهادة أصالة</h1>
       <p style="font-size:16px;color:#606a7c;margin:0 auto 4px;max-width:620px;line-height:1.9">تشهد منصة <b style="color:${PROOF_NAVY}">ORDIZ</b> رسمياً بأن هذا المنتج <b style="color:#0e7a52">أصلي 100%</b> ومطابق لمعايير العلامة التجارية الموثّقة</p>
       <div style="display:inline-flex;align-items:center;gap:8px;margin:16px 0 22px;background:linear-gradient(135deg,#0e7a52,#12a06a);color:#fff;border-radius:99px;padding:11px 26px;font-weight:800;font-size:17px;box-shadow:0 10px 26px -8px rgba(14,122,82,.5)">✓ أصلي 100%</div>
       ${logoHtml}
@@ -510,18 +506,12 @@ function buildProofCard(p, shareUrl, isFull) {
       ${(isFull && product) ? `<div style="font-size:19px;font-weight:700;color:#6b7480;margin-top:4px">${escapeHtml(product)}</div>` : ""}
       ${imgHtml}
       <div style="margin-top:22px"><div style="background:rgba(201,162,39,.06);border:1px solid rgba(201,162,39,.45);border-radius:14px;padding:12px 24px;display:inline-flex;gap:30px;align-items:center;font-size:13px;color:#5b6472"><div style="display:flex;align-items:center;gap:7px"><span style="color:${PROOF_GOLD}">🕒</span>تاريخ التحقق: <b style="color:${PROOF_NAVY}">${escapeHtml(dateStr)}</b></div><div style="display:flex;align-items:center;gap:7px"><span style="color:${PROOF_GOLD}">#</span>رقم الشهادة: <b style="color:${PROOF_NAVY}">${escapeHtml(certId)}</b></div></div></div>
-      <div style="margin:28px 0 0;padding-top:26px;border-top:1.5px dashed #d9c98c;display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%">
-        <div style="display:flex;align-items:center;gap:14px">
-          <div style="width:92px;height:92px;background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px -8px rgba(20,33,61,.3)">
-            <div id="proofQr" style="width:92px;height:92px;display:flex;align-items:center;justify-content:center"></div>
-          </div>
-          <div style="text-align:right;font-size:12.5px;color:#8a93a2;line-height:1.7">امسح الرمز للتحقق من الأصالة<br><span style="direction:ltr;display:inline-block;color:${PROOF_NAVY};font-weight:800">${escapeHtml(shareUrl)}</span></div>
-        </div>
+      <div style="margin:28px 0 0;padding-top:26px;border-top:1.5px dashed #d9c98c;display:flex;justify-content:center">
         ${proofSeal()}
       </div>
       <div style="margin-top:30px;display:flex;align-items:center;justify-content:center;gap:16px">
         <div style="height:1px;width:140px;background:linear-gradient(90deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
-        <span style="font-family:'Marcellus',serif;font-size:16px;letter-spacing:7px;color:${PROOF_GOLD_TXT}">ORDIZ</span>
+        <span style="font-family:'Marcellus',serif;font-size:16px;letter-spacing:7px;${PROOF_FOIL}">ORDIZ</span>
         <div style="height:1px;width:140px;background:linear-gradient(270deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
       </div>
     </div>
@@ -534,11 +524,6 @@ async function renderProofCard(p, shareUrl) {
   const lang = currentLangCode();
   card.dir = (lang === "ar") ? "rtl" : "ltr";
   card.innerHTML = buildProofCard(p, shareUrl, isFull);
-  const qrEl = document.getElementById("proofQr");
-  if (qrEl && typeof QRCode !== "undefined") {
-    qrEl.innerHTML = "";
-    new QRCode(qrEl, { text: shareUrl, width: 92, height: 92, correctLevel: QRCode.CorrectLevel.M, colorDark: "#14213D", colorLight: "#ffffff" });
-  }
   try {
     await Promise.all([
       document.fonts.load('400 40px "Aref Ruqaa"'),
@@ -553,7 +538,6 @@ async function renderProofCard(p, shareUrl) {
 async function downloadProof(p, shareUrl, thank) {
   try {
     await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
-    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
     const canvas = await renderProofCard(p, shareUrl);
     const link = document.createElement("a");
     link.download = "ORDIZ-proof-" + Date.now() + ".png";
@@ -565,7 +549,6 @@ async function downloadProof(p, shareUrl, thank) {
 async function shareProof(p, shareUrl, thank) {
   try {
     await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
-    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
     const canvas = await renderProofCard(p, shareUrl);
     const blob = await new Promise((resolve, reject) => {
       try { canvas.toBlob(b => (b ? resolve(b) : reject(new Error("blob failed"))), "image/png"); }
