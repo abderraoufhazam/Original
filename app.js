@@ -519,17 +519,24 @@ function buildProofCard(p, shareUrl, isFull) {
 function imgToDataUrl(url) {
   return new Promise((resolve) => {
     if (!url) return resolve(null);
+    // نفس الأصل عبر وسيط الخادم (يتجاوز CSP وحجب المضيفين) ثم محاولة مباشرة كاحتياط
+    const proxyUrl = "/api/img-proxy?url=" + encodeURIComponent(url);
+    const attempt = (u) =>
+      fetch(u)
+        .then((res) => { if (!res.ok) return null; return res.blob(); })
+        .catch(() => null);
+    const finalize = (blob) => {
+      if (!blob) return resolve(null);
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => resolve(null);
+      fr.readAsDataURL(blob);
+    };
     try {
-      fetch(url, { mode: "cors" })
-        .then((res) => { if (!res.ok) return resolve(null); return res.blob(); })
-        .then((blob) => {
-          if (!blob) return resolve(null);
-          const fr = new FileReader();
-          fr.onload = () => resolve(fr.result);
-          fr.onerror = () => resolve(null);
-          fr.readAsDataURL(blob);
-        })
-        .catch(() => resolve(null));
+      attempt(proxyUrl).then((blob) => {
+        if (blob) return finalize(blob);
+        return attempt(url).then(finalize);
+      });
     } catch (e) { resolve(null); }
   });
 }
