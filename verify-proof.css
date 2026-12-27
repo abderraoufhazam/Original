@@ -104,13 +104,12 @@
 .card-detail-label { color: #64748b; flex-shrink: 0; }
 .card-detail-value { font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* بطاقة إثبات فاخرة (شهادة أصالة) — للتنزيل عبر html2canvas */
+/* بطاقة إثبات الأصالة (S4-27) — للتنزيل عبر html2canvas */
 #proofCard {
   position: fixed; left: -10000px; top: 0;
   width: 1080px;
-  background: #FCFAF4; color: #14213D;
+  background: #FFFFFF;
   font-family: "Cairo", Arial, sans-serif;
-  text-align: center;
 }
 
 /* ===== Responsive: wider card + two-column identity on desktop/tablet ===== */

@@ -447,74 +447,74 @@ function copyText(text) {
   }
 }
 // ============================================================
-// 🎓 بطاقة إثبات فاخرة (شهادة أصالة) — تنزيل PNG + مشاركة
 // ============================================================
-const PROOF_NAVY = "#14213D";
-const PROOF_GOLD = "#C9A227";
-const PROOF_GOLD_TXT = "#b8962e";
-const PROOF_IVORY = "#FCFAF4";
-const PROOF_FOIL = "color:#b8962e;";
-function proofOrnament() {
-  return `<svg viewBox="0 0 300 40" width="300" height="40" xmlns="http://www.w3.org/2000/svg" style="margin:24px 0 8px;display:inline-block"><g stroke="${PROOF_GOLD}" stroke-width="1.3" fill="none" opacity=".9"><path d="M8 26 Q80 10 150 24"/><path d="M292 26 Q220 10 150 24"/></g><g fill="${PROOF_GOLD}"><ellipse cx="46" cy="20" rx="7.5" ry="2.7" transform="rotate(-25 46 20)"/><ellipse cx="78" cy="15" rx="7.5" ry="2.7" transform="rotate(-13 78 15)"/><ellipse cx="112" cy="16" rx="7.5" ry="2.7" transform="rotate(-4 112 16)"/><ellipse cx="254" cy="20" rx="7.5" ry="2.7" transform="rotate(25 254 20)"/><ellipse cx="222" cy="15" rx="7.5" ry="2.7" transform="rotate(13 222 15)"/><ellipse cx="188" cy="16" rx="7.5" ry="2.7" transform="rotate(4 188 16)"/></g><circle cx="150" cy="22" r="5" fill="${PROOF_GOLD}"/><circle cx="150" cy="22" r="2.2" fill="${PROOF_IVORY}"/></svg>`;
+// S4-27: شهادة أصالة رقمية فاخرة — تنزيل PNG + مشاركة
+// (تحل محل قالب S4-26 بالكامل — النسخة القديمة محفوظة في backup_s4_26_proof_block.js)
+// ============================================================
+const S427_C = { navy: "#081426", blue: "#1457D9", green: "#00B887", white: "#FFFFFF", silver: "#DFE6EF" };
+const S427_TXT = {
+  ar: { title: "شهادة إثبات الأصالة", sub: "شهادة تحقق رقمية", dateLabel: "تاريخ التحقق", scan: "امسح الرمز للتحقق", linkLabel: "رابط التحقق", note: "ORDIZ منصة رقمية للتحقق من أصالة المنتجات ومساعدة العلامات التجارية على مكافحة التقليد.", thanks: "شكراً لثقتك واختيارك التحقق من أصالة منتجك عبر ORDIZ. مساهمتك تساعد في تعزيز الثقة وحماية المنتجات الأصلية." },
+  fr: { title: "Certificat d\u2019Authenticit\u00e9", sub: "Certificat de v\u00e9rification num\u00e9rique", dateLabel: "Date de v\u00e9rification", scan: "Scanner pour v\u00e9rifier", linkLabel: "Lien de v\u00e9rification", note: "ORDIZ est une plateforme num\u00e9rique d\u00e9di\u00e9e \u00e0 la v\u00e9rification de l\u2019authenticit\u00e9 des produits et \u00e0 la lutte contre la contrefa\u00e7on.", thanks: "Merci d\u2019avoir v\u00e9rifi\u00e9 l\u2019authenticit\u00e9 de votre produit avec ORDIZ. Votre confiance contribue \u00e0 prot\u00e9ger les produits authentiques." },
+  en: { title: "Certificate of Authenticity", sub: "Digital Verification Certificate", dateLabel: "Verification date", scan: "Scan to verify", linkLabel: "Verification link", note: "ORDIZ is a digital platform dedicated to product authenticity verification and helping brands combat counterfeiting.", thanks: "Thank you for verifying your product with ORDIZ. Your trust helps support and protect authentic products." }
+};
+function s427ThankYou(p) {
+  const k = currentLangCode();
+  const custom = (p && p["thank_you_" + k]) ? String(p["thank_you_" + k]).trim() : "";
+  return custom || (S427_TXT[k] ? S427_TXT[k].thanks : S427_TXT.ar.thanks);
 }
-function proofSeal() {
-  return `<div style="position:relative;width:120px;height:120px;transform:rotate(-8deg)">
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;border:2.5px dashed #b8962e"></div>
-    <div style="position:absolute;top:7px;left:7px;right:7px;bottom:7px;border-radius:50%;background:radial-gradient(circle at 32% 28%, #f6e39a, #c9a227 55%, #8a6d1f);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 10px rgba(74,50,6,.35)">
-      <span style="font-family:'Aref Ruqaa',serif;font-size:31px;color:#432d05;line-height:1">أصلي</span>
-      <span style="font-size:8.5px;font-weight:900;color:#fdf6dd;letter-spacing:2px;margin-top:5px">ORIGINAL</span>
-    </div>
-  </div>`;
-}
-function buildProofCard(p, shareUrl, isFull) {
+function buildProofCard(p, shareUrl) {
+  const lang = currentLangCode();
+  const t = S427_TXT[lang] || S427_TXT.ar;
+  const dir = (lang === "ar") ? "rtl" : "ltr";
   const brand = String(p.brand || "").trim();
-  const product = String(p.product_name || "").trim();
+  const name = String(p.product_name || "").trim();
   const logo = p._logoData || safeUrlX(p.logo_url || "");
-  const pimg = p._imgData || safeUrlX(p.product_image || "");
+  const img = p._imgData || safeUrlX(p.product_image || "");
   const now = new Date();
-  const dateStr = now.toLocaleDateString("fr-FR") + "  " + now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const slug = (String(shareUrl || "").split("?s=")[1] || "").slice(0, 6).toUpperCase();
-  const certId = "V-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + (slug || "0000");
-  const H = isFull ? 1350 : 1000;
-  const logoHtml = logo ? `<div style="background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:16px;padding:12px 22px;display:inline-block;box-shadow:0 10px 26px -12px rgba(138,109,31,.35)"><img src="${escapeHtml(logo)}" style="max-width:190px;max-height:96px;object-fit:contain;display:block" alt=""></div>` : "";
-  const imgHtml = (isFull && pimg) ? `<div style="margin:22px 0 4px"><div style="background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:18px;padding:10px;display:inline-block;box-shadow:0 14px 34px -14px rgba(138,109,31,.45)"><img src="${escapeHtml(pimg)}" style="max-width:270px;max-height:235px;object-fit:contain;border-radius:10px;display:block" alt=""></div></div>` : "";
-  return `
-  <div style="width:1080px;height:${H}px;background:${PROOF_IVORY};position:relative;font-family:'Cairo',Arial,sans-serif;color:${PROOF_NAVY};overflow:hidden">
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 0%, rgba(201,162,39,.09), rgba(201,162,39,0) 50%)"></div>
-    <div style="position:absolute;top:22px;left:22px;right:22px;bottom:22px;border:2.5px solid ${PROOF_GOLD}"></div>
-    <div style="position:absolute;top:31px;left:31px;right:31px;bottom:31px;border:1px solid ${PROOF_NAVY};opacity:.45"></div>
-    <div style="position:absolute;top:42px;left:48px;width:30px;height:30px;border-top:4px solid ${PROOF_GOLD};border-left:4px solid ${PROOF_GOLD};border-radius:6px 0 0 0"></div>
-    <div style="position:absolute;top:42px;right:48px;width:30px;height:30px;border-top:4px solid ${PROOF_GOLD};border-right:4px solid ${PROOF_GOLD};border-radius:0 6px 0 0"></div>
-    <div style="position:absolute;bottom:42px;left:48px;width:30px;height:30px;border-bottom:4px solid ${PROOF_GOLD};border-left:4px solid ${PROOF_GOLD};border-radius:0 0 0 6px"></div>
-    <div style="position:absolute;bottom:42px;right:48px;width:30px;height:30px;border-bottom:4px solid ${PROOF_GOLD};border-right:4px solid ${PROOF_GOLD};border-radius:0 0 6px 0"></div>
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><div style="font-family:'Marcellus',serif;font-size:330px;color:${PROOF_GOLD};opacity:.045;letter-spacing:12px">ORDIZ</div></div>
-    <div style="position:relative;padding:60px 90px 52px;text-align:center">
-      <div style="display:flex;align-items:center;justify-content:center;gap:18px">
-        <div style="width:84px;height:84px;border-radius:50%;background:#fff;border:2.5px solid ${PROOF_GOLD};padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px -10px rgba(138,109,31,.45)"><img src="/icon.png" style="width:100%;height:100%;object-fit:contain;border-radius:50%" alt=""></div>
-        <div style="text-align:right">
-          <div style="font-family:'Marcellus',serif;font-size:30px;letter-spacing:7px;${PROOF_FOIL}">ORDIZ</div>
-          <div style="font-size:11.5px;color:#9a7d25;letter-spacing:4px;margin-top:4px">CERTIFICATE OF AUTHENTICITY</div>
-        </div>
-      </div>
-      ${proofOrnament()}
-      <h1 style="font-family:'Aref Ruqaa',serif;font-size:60px;font-weight:400;margin:2px 0 8px;${PROOF_FOIL}">شهادة أصالة</h1>
-      <p style="font-size:16px;color:#606a7c;margin:0 auto 4px;max-width:620px;line-height:1.9">تشهد منصة <b style="color:${PROOF_NAVY}">ORDIZ</b> رسمياً بأن هذا المنتج <b style="color:#0e7a52">أصلي 100%</b> ومطابق لمعايير العلامة التجارية الموثّقة</p>
-      <div style="display:inline-flex;align-items:center;gap:8px;margin:16px 0 22px;background:linear-gradient(135deg,#0e7a52,#12a06a);color:#fff;border-radius:99px;padding:11px 26px;font-weight:800;font-size:17px;box-shadow:0 10px 26px -8px rgba(14,122,82,.5)">✓ أصلي 100%</div>
-      ${logoHtml}
-      ${brand ? `<div style="font-family:'Amiri',serif;font-size:34px;font-weight:700;color:${PROOF_NAVY};line-height:1.3;margin-top:${logoHtml ? "14px" : "0"}">${escapeHtml(brand)}</div>` : ""}
-      ${(isFull && product) ? `<div style="font-size:19px;font-weight:700;color:#6b7480;margin-top:4px">${escapeHtml(product)}</div>` : ""}
-      ${imgHtml}
-      <div style="margin-top:22px"><div style="background:rgba(201,162,39,.06);border:1px solid rgba(201,162,39,.45);border-radius:14px;padding:12px 24px;display:inline-flex;gap:30px;align-items:center;font-size:13px;color:#5b6472"><div style="display:flex;align-items:center;gap:7px"><span style="color:${PROOF_GOLD}">🕒</span>تاريخ التحقق: <b style="color:${PROOF_NAVY}">${escapeHtml(dateStr)}</b></div><div style="display:flex;align-items:center;gap:7px"><span style="color:${PROOF_GOLD}">#</span>رقم الشهادة: <b style="color:${PROOF_NAVY}">${escapeHtml(certId)}</b></div></div></div>
-      <div style="margin:28px 0 0;padding-top:26px;border-top:1.5px dashed #d9c98c;display:flex;justify-content:center">
-        ${proofSeal()}
-      </div>
-      <div style="margin-top:30px;display:flex;align-items:center;justify-content:center;gap:16px">
-        <div style="height:1px;width:140px;background:linear-gradient(90deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
-        <span style="font-family:'Marcellus',serif;font-size:16px;letter-spacing:7px;${PROOF_FOIL}">ORDIZ</span>
-        <div style="height:1px;width:140px;background:linear-gradient(270deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
+  const locale = (lang === "ar") ? "ar-DZ" : ((lang === "fr") ? "fr-FR" : "en-GB");
+  const dateStr = now.toLocaleDateString(locale) + "  \u2022  " + now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const C = S427_C;
+  const parts = [];
+  parts.push(`<div style="background:${C.navy};padding:40px 64px;display:flex;align-items:center;justify-content:space-between;gap:24px">
+    <div style="display:flex;align-items:center;gap:18px">
+      <div style="width:66px;height:66px;border-radius:16px;background:#fff;padding:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><img src="/icon.png" style="width:100%;height:100%;object-fit:contain" alt=""></div>
+      <div style="text-align:start">
+        <div style="font-family:'Marcellus',serif;font-size:30px;letter-spacing:6px;color:#fff">ORDIZ</div>
+        <div style="font-size:10.5px;letter-spacing:4px;color:#9FB0C8;margin-top:5px">${escapeHtml(t.sub)}</div>
       </div>
     </div>
-  </div>`;
+    <div style="width:74px;height:74px;border-radius:18px;background:linear-gradient(135deg,rgba(20,87,217,.25),rgba(0,184,135,.25));border:1.5px solid rgba(223,230,239,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+      <div style="font-size:20px;color:#4DE0B8">\u2713</div>
+      <div style="font-size:8px;letter-spacing:2px;color:#DFE6EF;font-weight:700;margin-top:2px">AUTHENTIC</div>
+    </div>
+  </div>
+  <div style="height:4px;background:linear-gradient(90deg,${C.blue},${C.green})"></div>`);
+  parts.push(`<div style="padding:46px 88px 44px;text-align:center;display:flex;flex-direction:column;align-items:center">
+    <div style="font-size:40px;font-weight:900;color:${C.navy};line-height:1.3">${escapeHtml(t.title)}</div>
+    <div style="margin-top:20px;display:inline-flex;align-items:center;gap:12px;background:${C.green};color:#fff;border-radius:999px;padding:12px 30px;font-weight:800;font-size:19px;letter-spacing:1px"><span style="width:26px;height:26px;border-radius:50%;background:#fff;color:${C.green};display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:900">\u2713</span>ORIGINAL&nbsp;\u00b7&nbsp;100%&nbsp;AUTHENTIC</div>
+    <div style="width:100%;height:1px;background:${C.silver};margin:34px 0 30px"></div>`);
+  if (logo) parts.push(`<div style="background:#fff;border:2px solid ${C.silver};border-radius:18px;padding:14px 26px;display:inline-block"><img src="${escapeHtml(logo)}" style="max-width:230px;max-height:110px;object-fit:contain;display:block" alt=""></div>`);
+  if (brand) parts.push(`<div style="font-size:38px;font-weight:900;color:${C.navy};line-height:1.35;margin-top:${logo ? "16px" : "0"};word-break:break-word;max-width:820px">${escapeHtml(brand)}</div>`);
+  if (name) parts.push(`<div style="font-size:25px;font-weight:700;color:#4A5A72;line-height:1.4;margin-top:8px;word-break:break-word;max-width:820px">${escapeHtml(name)}</div>`);
+  if (img) parts.push(`<div style="margin-top:26px;background:#fff;border:2px solid ${C.silver};border-radius:20px;padding:12px;display:inline-block"><img src="${escapeHtml(img)}" style="max-width:430px;max-height:330px;object-fit:contain;border-radius:10px;display:block" alt=""></div>`);
+  parts.push(`<div style="margin-top:30px;background:#F4F7FB;border-radius:14px;padding:13px 30px;display:inline-flex;align-items:center;gap:10px;font-size:18px;color:#4A5A72"><span style="color:${C.blue}">\u23f0</span><b style="color:${C.navy}">${escapeHtml(t.dateLabel)}:</b>&nbsp;${escapeHtml(dateStr)}</div>`);
+  parts.push(`<div style="margin-top:26px;background:#F4F7FB;border-inline-start:5px solid ${C.green};border-radius:14px;padding:18px 28px;text-align:start;font-size:17px;color:#33415C;line-height:1.95;max-width:780px">${escapeHtml(s427ThankYou(p))}</div>`);
+  parts.push(`<div style="margin-top:30px;padding-top:26px;border-top:1px solid ${C.silver};display:flex;align-items:center;justify-content:center;gap:30px;width:100%">
+    <div style="background:#fff;border:2px solid ${C.silver};border-radius:16px;padding:10px;flex-shrink:0"><div id="proofQr" style="width:190px;height:190px;display:flex;align-items:center;justify-content:center"></div></div>
+    <div style="text-align:start;max-width:520px">
+      <div style="font-size:13px;color:#7A8699;font-weight:700">${escapeHtml(t.scan)}</div>
+      <div style="font-size:15px;font-weight:800;color:${C.navy};margin-top:8px;direction:ltr;text-align:start;word-break:break-all">${escapeHtml(shareUrl)}</div>
+      <div style="font-size:12px;color:#7A8699;margin-top:6px">${escapeHtml(t.linkLabel)}</div>
+    </div>
+  </div>`);
+  parts.push(`<div style="margin-top:26px;font-size:12.5px;color:#7A8699;line-height:1.8;max-width:700px">${escapeHtml(t.note)}</div>
+    <div style="margin-top:22px;display:flex;align-items:center;justify-content:center;gap:14px">
+      <div style="height:1px;width:110px;background:linear-gradient(90deg,rgba(223,230,239,0),${C.silver})"></div>
+      <span style="font-family:'Marcellus',serif;font-size:15px;letter-spacing:6px;color:${C.navy}">ORDIZ</span>
+      <div style="height:1px;width:110px;background:linear-gradient(270deg,rgba(223,230,239,0),${C.silver})"></div>
+    </div>
+  </div>`);
+  return `<div dir="${dir}" style="width:1080px;background:${C.white};border:3px solid ${C.silver};border-radius:28px;overflow:hidden;font-family:'Cairo',Arial,sans-serif;color:${C.navy};text-align:center">${parts.join("")}</div>`;
 }
 function imgToDataUrl(url) {
   return new Promise((resolve) => {
@@ -545,18 +545,18 @@ function imgToDataUrl(url) {
   });
 }
 async function renderProofCard(p, shareUrl) {
-  const isFull = !!p.product_image;
-  // تحميل الصور كـ data URL (موثوق: يتجاوز مشاكل CORS/الروابط المنتهية — الصورة المكسورة تُحذف بهدوء)
   const [logoData, imgData] = await Promise.all([
     imgToDataUrl(safeUrlX(p.logo_url || "")),
     imgToDataUrl(safeUrlX(p.product_image || ""))
   ]);
   let card = document.getElementById("proofCard");
   if (!card) { card = document.createElement("div"); card.id = "proofCard"; document.body.appendChild(card); }
-  const lang = currentLangCode();
-  card.dir = (lang === "ar") ? "rtl" : "ltr";
-  card.innerHTML = buildProofCard(Object.assign({}, p, { _logoData: logoData, _imgData: imgData }), shareUrl, isFull);
-  // إصلاح html2canvas: لا يرسم الصور المحددة بـmax-width فقط — ننتظر تحميلها ونضبط أبعاداً صريحة
+  card.innerHTML = buildProofCard(Object.assign({}, p, { _logoData: logoData, _imgData: imgData }), shareUrl);
+  const qrEl = document.getElementById("proofQr");
+  if (qrEl && typeof QRCode !== "undefined") {
+    qrEl.innerHTML = "";
+    new QRCode(qrEl, { text: shareUrl, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M, colorDark: "#081426", colorLight: "#ffffff" });
+  }
   const imgs = Array.from(card.querySelectorAll("img"));
   await Promise.all(imgs.map((im) => (im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 5000); }))));
   imgs.forEach((im) => {
@@ -570,21 +570,21 @@ async function renderProofCard(p, shareUrl) {
   });
   try {
     await Promise.all([
-      document.fonts.load('400 40px "Aref Ruqaa"'),
-      document.fonts.load('700 30px "Amiri"'),
-      document.fonts.load('800 16px "Cairo"'),
+      document.fonts.load('900 40px "Cairo"'),
+      document.fonts.load('700 17px "Cairo"'),
       document.fonts.load('400 30px "Marcellus"')
     ]);
   } catch (e) { /* ignore */ }
-  const canvas = await html2canvas(card, { backgroundColor: "#FCFAF4", scale: 2, useCORS: true, logging: false });
+  const canvas = await html2canvas(card, { backgroundColor: "#FFFFFF", scale: 2, useCORS: true, logging: false });
   return canvas;
 }
 async function downloadProof(p, shareUrl, thank) {
   try {
     await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
     const canvas = await renderProofCard(p, shareUrl);
     const link = document.createElement("a");
-    link.download = "ORDIZ-proof-" + Date.now() + ".png";
+    link.download = "ORDIZ-certificate-" + Date.now() + ".png";
     link.href = canvas.toDataURL("image/png");
     link.click();
     toast("✓ " + t("downloadProof"), "success");
@@ -593,12 +593,13 @@ async function downloadProof(p, shareUrl, thank) {
 async function shareProof(p, shareUrl, thank) {
   try {
     await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
     const canvas = await renderProofCard(p, shareUrl);
     const blob = await new Promise((resolve, reject) => {
       try { canvas.toBlob(b => (b ? resolve(b) : reject(new Error("blob failed"))), "image/png"); }
       catch (e) { reject(e); }
     });
-    const file = new File([blob], "ORDIZ-proof-" + Date.now() + ".png", { type: "image/png" });
+    const file = new File([blob], "ORDIZ-certificate-" + Date.now() + ".png", { type: "image/png" });
     const canShareFile = typeof navigator.canShare === "function" && typeof navigator.share === "function" && navigator.canShare({ files: [file] });
     if (canShareFile) {
       try {
@@ -607,7 +608,7 @@ async function shareProof(p, shareUrl, thank) {
       } catch (e) { if (e && e.name === "AbortError") return; }
     }
     const a = document.createElement("a");
-    a.download = "ORDIZ-proof-" + Date.now() + ".png";
+    a.download = "ORDIZ-certificate-" + Date.now() + ".png";
     a.href = canvas.toDataURL("image/png");
     a.click();
     const text = [t("proofCardTitle"), t("proofVerified"), p.brand || "", p.product_name || "", shareUrl].filter(Boolean).join("\n");
@@ -615,6 +616,7 @@ async function shareProof(p, shareUrl, thank) {
     catch (e) { toast(t("errorConn"), "error"); }
   } catch (e) { console.error("shareProof:", e); toast("فشل مشاركة البطاقة", "error"); }
 }
+
 function renderPremiumOriginal(data) {
   const p = data.product || {};
   window.__lastVerifiedProduct = { brand: p.brand || null, product_name: p.product_name || null, reference: p.reference || null, lot: p.lot || null, manufacture_date: p.manufacture_date || null, expiry_date: p.expiry_date || null };
