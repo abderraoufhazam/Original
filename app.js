@@ -447,72 +447,175 @@ function copyText(text) {
   }
 }
 // ============================================================
-// 🎓 بطاقة إثبات فاخرة (شهادة أصالة) — تنزيل PNG + مشاركة
 // ============================================================
-const PROOF_NAVY = "#14213D";
-const PROOF_GOLD = "#C9A227";
-const PROOF_GOLD_TXT = "#b8962e";
-const PROOF_IVORY = "#FCFAF4";
-const PROOF_FOIL = "color:#b8962e;";
-function proofOrnament() {
-  return `<svg viewBox="0 0 300 40" width="300" height="40" xmlns="http://www.w3.org/2000/svg" style="margin:24px 0 8px;display:inline-block"><g stroke="${PROOF_GOLD}" stroke-width="1.3" fill="none" opacity=".9"><path d="M8 26 Q80 10 150 24"/><path d="M292 26 Q220 10 150 24"/></g><g fill="${PROOF_GOLD}"><ellipse cx="46" cy="20" rx="7.5" ry="2.7" transform="rotate(-25 46 20)"/><ellipse cx="78" cy="15" rx="7.5" ry="2.7" transform="rotate(-13 78 15)"/><ellipse cx="112" cy="16" rx="7.5" ry="2.7" transform="rotate(-4 112 16)"/><ellipse cx="254" cy="20" rx="7.5" ry="2.7" transform="rotate(25 254 20)"/><ellipse cx="222" cy="15" rx="7.5" ry="2.7" transform="rotate(13 222 15)"/><ellipse cx="188" cy="16" rx="7.5" ry="2.7" transform="rotate(4 188 16)"/></g><circle cx="150" cy="22" r="5" fill="${PROOF_GOLD}"/><circle cx="150" cy="22" r="2.2" fill="${PROOF_IVORY}"/></svg>`;
+// ============================================================
+// ============================================================
+// ============================================================
+// S4-27.2: بوستر أصالة هولوغرافي فاخر (Premium Holographic Poster)
+// مقاسان: مربع 1080×1080 + قصص 1080×1920 — تنزيل PNG + مشاركة
+// (قوالب سابقة محفوظة: backup_s4_26_proof_block.js / backup_s4_27_proof_block.js)
+// ============================================================
+const S4272_C = { navy: "#081426", deep: "#0B1E3D", royal: "#1457D9", electric: "#278BFF", emerald: "#00B887", cyan: "#35E0FF", silver: "#DFE6EF", white: "#FFFFFF", gold: "#C9A227" };
+const S4272_TXT = {
+  ar: { dateLabel: "تاريخ التحقق", thanks: "شكراً لثقتك. مع ORDIZ، يمكنك التحقق من أصالة المنتجات.", intro: "ORDIZ منصة رقمية للتحقق من أصالة المنتجات ومكافحة التقليد." },
+  fr: { dateLabel: "Date de v\u00e9rification", thanks: "Merci pour votre confiance. Avec ORDIZ, v\u00e9rifiez l\u2019authenticit\u00e9 des produits.", intro: "ORDIZ, plateforme num\u00e9rique de v\u00e9rification d\u2019authenticit\u00e9 et de lutte contre la contrefa\u00e7on." },
+  en: { dateLabel: "Verification date", thanks: "Thank you for your trust. Verify product authenticity with ORDIZ.", intro: "ORDIZ \u2014 digital platform for product authenticity verification and anti-counterfeiting." }
+};
+function s4272ThankYou(p) {
+  const k = currentLangCode();
+  const custom = (p && p["thank_you_" + k]) ? String(p["thank_you_" + k]).trim() : "";
+  return custom || (S4272_TXT[k] ? S4272_TXT[k].thanks : S4272_TXT.ar.thanks);
 }
-function proofSeal() {
-  return `<div style="position:relative;width:120px;height:120px;transform:rotate(-8deg)">
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;border:2.5px dashed #b8962e"></div>
-    <div style="position:absolute;top:7px;left:7px;right:7px;bottom:7px;border-radius:50%;background:radial-gradient(circle at 32% 28%, #f6e39a, #c9a227 55%, #8a6d1f);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 10px rgba(74,50,6,.35)">
-      <span style="font-family:'Aref Ruqaa',serif;font-size:31px;color:#432d05;line-height:1">أصلي</span>
-      <span style="font-size:8.5px;font-weight:900;color:#fdf6dd;letter-spacing:2px;margin-top:5px">ORIGINAL</span>
+const S4272_PARTICLES = [[70, 180], [980, 140], [180, 900], [900, 960], [520, 80], [140, 420], [950, 520], [60, 620], [820, 300], [320, 990], [620, 1020], [80, 820], [480, 260], [740, 700], [250, 250], [1020, 800]];
+function s4272Bg(C) {
+  const dots = S4272_PARTICLES.map(([x, y], i) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${i % 3 === 0 ? 5 : 3}px;height:${i % 3 === 0 ? 5 : 3}px;border-radius:50%;background:${i % 4 === 0 ? 'rgba(53,224,255,.8)' : i % 4 === 1 ? 'rgba(0,184,135,.7)' : 'rgba(223,230,239,.55)'};box-shadow:0 0 8px 2px rgba(39,139,255,.35)"></div>`).join('');
+  return `<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(158deg,#081426 0%,#0A1836 34%,#081426 62%,#071020 100%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 10% 6%, rgba(20,87,217,.40), transparent 42%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 90% 94%, rgba(0,184,135,.30), transparent 44%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 84% 8%, rgba(39,139,255,.18), transparent 38%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% -10%, rgba(255,255,255,.10), transparent 30%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(118deg, transparent 14%, rgba(53,224,255,.13) 30%, rgba(0,217,166,.12) 38%, rgba(255,190,240,.09) 46%, rgba(201,162,39,.10) 54%, transparent 68%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(63deg, transparent 62%, rgba(39,139,255,.10) 72%, rgba(53,224,255,.07) 80%, transparent 92%)"></div>
+  <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg, rgba(223,230,239,.028) 0 1px, transparent 1px 88px),repeating-linear-gradient(90deg, rgba(223,230,239,.028) 0 1px, transparent 1px 88px)"></div>
+  <div style="position:absolute;top:300px;left:-160px;width:560px;height:220px;background:linear-gradient(90deg, transparent, rgba(39,139,255,.16), transparent);transform:rotate(-24deg)"></div>
+  <div style="position:absolute;bottom:220px;right:-180px;width:620px;height:200px;background:linear-gradient(90deg, transparent, rgba(0,184,135,.14), transparent);transform:rotate(20deg)"></div>
+  <div style="position:absolute;top:64px;left:44px;width:120px;height:120px;border:1px solid rgba(223,230,239,.16);border-radius:50%"></div>
+  <div style="position:absolute;top:84px;left:64px;width:80px;height:80px;border:1px solid rgba(53,224,255,.14);border-radius:50%"></div>
+  <div style="position:absolute;top:104px;left:84px;width:40px;height:40px;border:1px solid rgba(0,184,135,.16);border-radius:50%"></div>
+  <div style="position:absolute;bottom:70px;right:60px;width:150px;height:150px;border:1px solid rgba(223,230,239,.14);border-radius:50%"></div>
+  <div style="position:absolute;bottom:95px;right:85px;width:100px;height:100px;border:1px solid rgba(39,139,255,.13);border-radius:50%"></div>
+  <div style="position:absolute;top:150px;right:64px;width:34px;height:34px;border:1.5px solid rgba(223,230,239,.2);transform:rotate(18deg)"></div>
+  <div style="position:absolute;bottom:170px;left:56px;width:30px;height:30px;border:1.5px solid rgba(53,224,255,.18);transform:rotate(45deg)"></div>
+  <div style="position:absolute;top:330px;left:24px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:26px solid rgba(20,87,217,.14)"></div>
+  <div style="position:absolute;bottom:300px;right:26px;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:28px solid rgba(0,184,135,.13)"></div>
+  ${dots}`;
+}
+function s4272Shield(size, color) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sh${size}${color}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DFE6EF"/><stop offset="1" stop-color="${color}"/></linearGradient></defs><path d="M12 2 L20 5 V11 C20 16.5 16.5 20.5 12 22 C7.5 20.5 4 16.5 4 11 V5 Z" fill="url(#sh${size}${color})"/><path d="M8.5 11.5 L11 14 L15.5 9" stroke="#081426" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function s4272Badge(C, size, rot) {
+  const d = size;
+  return `<div style="position:absolute;right:-18px;bottom:-${Math.round(d * 0.28)}px;width:${d}px;height:${d}px;transform:rotate(${rot}deg);z-index:4;border-radius:50%;background:linear-gradient(150deg,#00D9A6,${C.emerald} 55%,#00795B);box-shadow:0 0 0 7px ${C.navy},0 0 52px rgba(0,184,135,.75),0 22px 48px -14px rgba(0,0,0,.65);display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div style="position:absolute;top:6px;left:6px;right:6px;bottom:6px;border-radius:50%;border:2px dashed rgba(255,255,255,.55)"></div>
+    <div style="font-size:${Math.round(d * 0.2)}px;color:#fff;font-weight:900;line-height:1">\u2713</div>
+    <div style="font-size:${Math.round(d * 0.105)}px;color:#fff;font-weight:900;letter-spacing:2px;margin-top:4px">ORIGINAL</div>
+    <div style="font-size:${Math.round(d * 0.052)}px;color:rgba(255,255,255,.92);font-weight:800;letter-spacing:2px;margin-top:3px">100% AUTHENTIC</div>
+  </div>`;
+}
+function s4272Ribbon(C, rot) {
+  return `<div style="position:absolute;top:-20px;left:-26px;z-index:5;transform:rotate(${rot}deg);background:linear-gradient(135deg,#E9EFF7,#B9C6DA 45%,#8FA3C2 55%,#DFE6EF);border-radius:12px;padding:10px 18px;box-shadow:0 12px 28px -10px rgba(0,0,0,.6),0 0 0 1.5px rgba(255,255,255,.35)">
+    <div style="display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;border-radius:50%;background:${C.emerald};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900">\u2713</span><span style="font-size:14px;font-weight:900;color:${C.navy};letter-spacing:1.5px">VERIFIED AUTHENTIC</span></div>
+  </div>`;
+}
+function s4272Security(C, rot, shieldColor) {
+  return `<div style="position:absolute;bottom:-26px;left:-24px;z-index:5;transform:rotate(${rot}deg);background:linear-gradient(150deg,#123A8F,${C.royal} 55%,#0B2A6B);border-radius:16px;padding:12px 16px;box-shadow:0 14px 30px -10px rgba(0,0,0,.65),0 0 0 1.5px rgba(255,255,255,.3);display:flex;align-items:center;gap:10px">
+    ${s4272Shield(30, shieldColor)}
+    <div style="text-align:start"><div style="font-size:12px;font-weight:900;color:#fff;letter-spacing:1.5px">SECURITY</div><div style="font-size:10px;font-weight:800;color:${C.cyan};letter-spacing:2px">PROTECTED</div></div>
+  </div>`;
+}
+function s4272HoloSeal(C, rot) {
+  return `<div style="position:absolute;top:-14px;right:-20px;z-index:5;transform:rotate(${rot}deg);width:86px;height:86px;border-radius:50%;background:linear-gradient(140deg,rgba(53,224,255,.85),rgba(39,139,255,.8) 30%,rgba(255,190,240,.75) 55%,rgba(201,162,39,.8) 80%);box-shadow:0 10px 26px -8px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div style="position:absolute;top:4px;left:4px;right:4px;bottom:4px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.75)"></div>
+    <div style="font-size:10px;font-weight:900;color:${C.navy};letter-spacing:2px">HOLO</div>
+    <div style="font-size:8px;font-weight:900;color:${C.navy};letter-spacing:2px">GRAM</div>
+    <div style="font-size:11px;color:${C.navy};font-weight:900;margin-top:2px">\u2713</div>
+  </div>`;
+}
+function s4272Hero(C, p, size) {
+  const img = p._imgData || safeUrlX(p.product_image || "");
+  const logo = p._logoData || safeUrlX(p.logo_url || "");
+  if (img) {
+    return `<div style="position:relative;transform:rotate(-2deg)">
+      <div style="border-radius:30px;padding:5px;background:linear-gradient(135deg,rgba(223,230,239,.9) 0%,rgba(39,139,255,.9) 30%,rgba(53,224,255,.85) 50%,rgba(0,184,135,.85) 75%,rgba(223,230,239,.8) 100%);box-shadow:0 40px 90px -22px rgba(39,139,255,.55),0 24px 60px -18px rgba(0,0,0,.7)">
+        <div style="border-radius:26px;overflow:hidden;background:#0B1E3D"><img src="${escapeHtml(img)}" style="width:${size}px;height:${size}px;object-fit:cover;display:block" alt=""></div>
+      </div>
+      <div style="position:absolute;top:16px;left:16px;right:16px;bottom:16px;border-radius:22px;border:1px solid rgba(255,255,255,.22)"></div>
+    </div>`;
+  }
+  if (logo) {
+    return `<div style="position:relative;transform:rotate(-2deg)"><div style="border-radius:30px;padding:5px;background:linear-gradient(135deg,rgba(223,230,239,.9),rgba(39,139,255,.9) 40%,rgba(0,184,135,.85));box-shadow:0 40px 90px -22px rgba(39,139,255,.5),0 24px 60px -18px rgba(0,0,0,.7)"><div style="border-radius:26px;background:rgba(255,255,255,.06);padding:52px"><img src="${escapeHtml(logo)}" style="width:${size}px;height:${size}px;object-fit:contain;display:block" alt=""></div></div></div>`;
+  }
+  return `<div style="position:relative;transform:rotate(-2deg)"><div style="border-radius:30px;padding:5px;background:linear-gradient(135deg,rgba(223,230,239,.9),rgba(39,139,255,.9) 40%,rgba(0,184,135,.85));box-shadow:0 40px 90px -22px rgba(39,139,255,.5),0 24px 60px -18px rgba(0,0,0,.7)"><div style="border-radius:26px;background:rgba(255,255,255,.06);padding:56px 48px"><div style="font-size:${Math.round(size * 0.11)}px;font-weight:900;color:${C.white};line-height:1.3;word-break:break-word">${escapeHtml(String(p.brand || "").trim())}</div></div></div></div>`;
+}
+function s4272Top(C, p) {
+  const logo = p._logoData || safeUrlX(p.logo_url || "");
+  return `<div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;z-index:6">
+    <div style="display:flex;align-items:center;gap:14px;min-width:0">
+      ${logo ? `<div style="background:#fff;border-radius:14px;padding:7px;flex-shrink:0;box-shadow:0 10px 28px -8px rgba(0,0,0,.55)"><img src="${escapeHtml(logo)}" style="max-width:86px;max-height:50px;object-fit:contain;display:block" alt=""></div>` : ""}
+      <div style="font-size:26px;font-weight:900;color:${C.white};line-height:1.3;text-align:start;word-break:break-word">${escapeHtml(String(p.brand || "").trim())}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+      <div style="width:46px;height:46px;border-radius:11px;background:#fff;padding:5px;display:flex;align-items:center;justify-content:center"><img src="/icon.png" style="width:100%;height:100%;object-fit:contain" alt=""></div>
+      <div style="font-family:'Marcellus',serif;font-size:22px;letter-spacing:4px;color:${C.silver}">ORDIZ</div>
     </div>
   </div>`;
 }
-function buildProofCard(p, shareUrl, isFull) {
+function s4272Info(C, t, p, dateStr) {
+  const parts = [];
+  const name = String(p.product_name || "").trim();
   const brand = String(p.brand || "").trim();
-  const product = String(p.product_name || "").trim();
-  const logo = p._logoData || safeUrlX(p.logo_url || "");
-  const pimg = p._imgData || safeUrlX(p.product_image || "");
+  if (name) parts.push(`<div style="display:inline-block;background:rgba(255,255,255,.07);border:1px solid rgba(223,230,239,.28);border-radius:14px;padding:10px 24px;font-size:25px;font-weight:900;color:${C.white};line-height:1.4;word-break:break-word;max-width:760px;box-shadow:0 12px 30px -12px rgba(0,0,0,.55)">${escapeHtml(name)}</div>`);
+  if (brand) parts.push(`<div style="margin-top:${parts.length ? "10px" : "0"};font-size:20px;font-weight:800;color:${C.silver};letter-spacing:1px;word-break:break-word;max-width:760px">${escapeHtml(brand)}</div>`);
+  parts.push(`<div style="margin-top:10px;display:inline-flex;align-items:center;gap:8px;background:rgba(20,87,217,.16);border:1px solid rgba(39,139,255,.35);border-radius:99px;padding:7px 18px;font-size:14px;color:${C.silver}"><span>\u23f0</span>${escapeHtml(t.dateLabel)}: <b style="color:#fff">${escapeHtml(dateStr)}</b></div>`);
+  parts.push(`<div style="margin-top:12px;font-size:15px;color:#9FB2CF;line-height:1.75;max-width:700px">${escapeHtml(s4272ThankYou(p))}</div>`);
+  parts.push(`<div style="margin-top:8px;font-size:11.5px;color:#6E82A3;line-height:1.7;max-width:700px">${escapeHtml(t.intro)}</div>`);
+  return `<div style="position:relative;display:flex;flex-direction:column;align-items:center;text-align:center">${parts.join('')}</div>`;
+}
+function s4272QrSticker(C, size) {
+  return `<div style="position:relative;background:#fff;border-radius:18px;padding:14px 16px 12px;box-shadow:0 16px 40px -14px rgba(0,0,0,.7);display:flex;flex-direction:column;align-items:center">
+    <div style="position:absolute;top:8px;left:8px;width:14px;height:14px;border-top:2.5px solid ${C.royal};border-left:2.5px solid ${C.royal}"></div>
+    <div style="position:absolute;top:8px;right:8px;width:14px;height:14px;border-top:2.5px solid ${C.royal};border-right:2.5px solid ${C.royal}"></div>
+    <div style="position:absolute;bottom:8px;left:8px;width:14px;height:14px;border-bottom:2.5px solid ${C.royal};border-left:2.5px solid ${C.royal}"></div>
+    <div style="position:absolute;bottom:8px;right:8px;width:14px;height:14px;border-bottom:2.5px solid ${C.royal};border-right:2.5px solid ${C.royal}"></div>
+    <div style="font-size:11px;font-weight:900;color:${C.navy};letter-spacing:2px;margin-bottom:8px">SCAN TO VERIFY</div>
+    <div id="proofQr" style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center"></div>
+    <div style="margin-top:10px;display:flex;align-items:center;gap:3px">${Array.from({ length: 26 }, (_, i) => `<div style="width:${i % 5 === 0 ? 3 : 1.5}px;height:${10 - (i % 4) * 2}px;background:${C.navy};opacity:.85"></div>`).join('')}</div>
+    <div style="margin-top:8px;font-size:10px;font-weight:800;color:${C.royal};letter-spacing:1px">VERIFY \u2022 ORDIZ</div>
+  </div>`;
+}
+function s4272Footer(C, shareUrl) {
+  return `<div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;z-index:6">
+    <div style="display:flex;align-items:center;gap:18px">${s4272QrSticker(C, 96)}
+      <div style="text-align:start">
+        <div style="font-size:13px;font-weight:800;color:${C.silver};letter-spacing:1px">Scan to verify</div>
+        <div style="font-size:12.5px;color:${C.cyan};margin-top:6px;direction:ltr;text-align:start;word-break:break-all">${escapeHtml(shareUrl)}</div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:6px"><div style="width:20px;height:20px;border-radius:50%;background:${C.emerald};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900">\u2713</div><span style="font-size:10.5px;font-weight:900;color:${C.silver};letter-spacing:2px">DIGITAL</span></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:9px;flex-shrink:0">
+      <div style="width:40px;height:40px;border-radius:9px;background:#fff;padding:5px;display:flex;align-items:center;justify-content:center"><img src="/icon.png" style="width:100%;height:100%;object-fit:contain" alt=""></div>
+      <div style="font-family:'Marcellus',serif;font-size:20px;letter-spacing:4px;color:${C.silver}">ORDIZ</div>
+    </div>
+  </div>`;
+}
+function buildProofCard(p, shareUrl, format) {
+  const lang = currentLangCode();
+  const t = S4272_TXT[lang] || S4272_TXT.ar;
+  const dir = (lang === "ar") ? "rtl" : "ltr";
+  const story = (format === "story");
+  const H = story ? 1920 : 1080;
+  const C = S4272_C;
+  const heroSize = story ? 520 : 400;
+  const badgeSize = story ? 224 : 186;
+  const pad = story ? "76px 84px 84px" : "48px 60px 52px";
   const now = new Date();
-  const dateStr = now.toLocaleDateString("fr-FR") + "  " + now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const slug = (String(shareUrl || "").split("?s=")[1] || "").slice(0, 6).toUpperCase();
-  const certId = "V-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + (slug || "0000");
-  const H = isFull ? 1350 : 1000;
-  const logoHtml = logo ? `<div style="background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:16px;padding:12px 22px;display:inline-block;box-shadow:0 10px 26px -12px rgba(138,109,31,.35)"><img src="${escapeHtml(logo)}" style="max-width:190px;max-height:96px;object-fit:contain;display:block" alt=""></div>` : "";
-  const imgHtml = (isFull && pimg) ? `<div style="margin:22px 0 4px"><div style="background:#fff;border:1.5px solid ${PROOF_GOLD};border-radius:18px;padding:10px;display:inline-block;box-shadow:0 14px 34px -14px rgba(138,109,31,.45)"><img src="${escapeHtml(pimg)}" style="max-width:270px;max-height:235px;object-fit:contain;border-radius:10px;display:block" alt=""></div></div>` : "";
-  return `
-  <div style="width:1080px;height:${H}px;background:${PROOF_IVORY};position:relative;font-family:'Cairo',Arial,sans-serif;color:${PROOF_NAVY};overflow:hidden">
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 0%, rgba(201,162,39,.09), rgba(201,162,39,0) 50%)"></div>
-    <div style="position:absolute;top:22px;left:22px;right:22px;bottom:22px;border:2.5px solid ${PROOF_GOLD}"></div>
-    <div style="position:absolute;top:31px;left:31px;right:31px;bottom:31px;border:1px solid ${PROOF_NAVY};opacity:.45"></div>
-    <div style="position:absolute;top:42px;left:48px;width:30px;height:30px;border-top:4px solid ${PROOF_GOLD};border-left:4px solid ${PROOF_GOLD};border-radius:6px 0 0 0"></div>
-    <div style="position:absolute;top:42px;right:48px;width:30px;height:30px;border-top:4px solid ${PROOF_GOLD};border-right:4px solid ${PROOF_GOLD};border-radius:0 6px 0 0"></div>
-    <div style="position:absolute;bottom:42px;left:48px;width:30px;height:30px;border-bottom:4px solid ${PROOF_GOLD};border-left:4px solid ${PROOF_GOLD};border-radius:0 0 0 6px"></div>
-    <div style="position:absolute;bottom:42px;right:48px;width:30px;height:30px;border-bottom:4px solid ${PROOF_GOLD};border-right:4px solid ${PROOF_GOLD};border-radius:0 0 6px 0"></div>
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><div style="font-family:'Marcellus',serif;font-size:330px;color:${PROOF_GOLD};opacity:.045;letter-spacing:12px">ORDIZ</div></div>
-    <div style="position:relative;padding:60px 90px 52px;text-align:center">
-      <div style="display:flex;align-items:center;justify-content:center;gap:18px">
-        <div style="width:84px;height:84px;border-radius:50%;background:#fff;border:2.5px solid ${PROOF_GOLD};padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px -10px rgba(138,109,31,.45)"><img src="/icon.png" style="width:100%;height:100%;object-fit:contain;border-radius:50%" alt=""></div>
-        <div style="text-align:right">
-          <div style="font-family:'Marcellus',serif;font-size:30px;letter-spacing:7px;${PROOF_FOIL}">ORDIZ</div>
-          <div style="font-size:11.5px;color:#9a7d25;letter-spacing:4px;margin-top:4px">CERTIFICATE OF AUTHENTICITY</div>
+  const locale = (lang === "ar") ? "ar-DZ" : ((lang === "fr") ? "fr-FR" : "en-GB");
+  const dateStr = now.toLocaleDateString(locale) + "  \u2022  " + now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  return `<div dir="${dir}" style="position:relative;width:1080px;height:${H}px;overflow:hidden;font-family:'Cairo',Arial,sans-serif;text-align:center">
+    ${s4272Bg(C)}
+    <div style="position:relative;height:100%;display:flex;flex-direction:column;padding:${pad};box-sizing:border-box">
+      ${s4272Top(C, p)}
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;margin-top:${story ? 70 : 34}px;width:100%;z-index:3">
+        <div style="position:relative;display:inline-block">
+          ${s4272Hero(C, p, heroSize)}
+          ${s4272Ribbon(C, -8)}
+          ${s4272HoloSeal(C, 13)}
+          ${s4272Security(C, 7, C.cyan)}
+          ${s4272Badge(C, badgeSize, -5)}
         </div>
       </div>
-      ${proofOrnament()}
-      <h1 style="font-family:'Aref Ruqaa',serif;font-size:60px;font-weight:400;margin:2px 0 8px;${PROOF_FOIL}">شهادة أصالة</h1>
-      <p style="font-size:16px;color:#606a7c;margin:0 auto 4px;max-width:620px;line-height:1.9">تشهد منصة <b style="color:${PROOF_NAVY}">ORDIZ</b> رسمياً بأن هذا المنتج <b style="color:#0e7a52">أصلي 100%</b> ومطابق لمعايير العلامة التجارية الموثّقة</p>
-      <div style="display:inline-flex;align-items:center;gap:8px;margin:16px 0 22px;background:linear-gradient(135deg,#0e7a52,#12a06a);color:#fff;border-radius:99px;padding:11px 26px;font-weight:800;font-size:17px;box-shadow:0 10px 26px -8px rgba(14,122,82,.5)">✓ أصلي 100%</div>
-      ${logoHtml}
-      ${brand ? `<div style="font-family:'Amiri',serif;font-size:34px;font-weight:700;color:${PROOF_NAVY};line-height:1.3;margin-top:${logoHtml ? "14px" : "0"}">${escapeHtml(brand)}</div>` : ""}
-      ${(isFull && product) ? `<div style="font-size:19px;font-weight:700;color:#6b7480;margin-top:4px">${escapeHtml(product)}</div>` : ""}
-      ${imgHtml}
-      <div style="margin-top:22px"><div style="background:rgba(201,162,39,.06);border:1px solid rgba(201,162,39,.45);border-radius:14px;padding:12px 24px;display:inline-flex;gap:30px;align-items:center;font-size:13px;color:#5b6472"><div style="display:flex;align-items:center;gap:7px"><span style="color:${PROOF_GOLD}">🕒</span>تاريخ التحقق: <b style="color:${PROOF_NAVY}">${escapeHtml(dateStr)}</b></div><div style="display:flex;align-items:center;gap:7px"><span style="color:${PROOF_GOLD}">#</span>رقم الشهادة: <b style="color:${PROOF_NAVY}">${escapeHtml(certId)}</b></div></div></div>
-      <div style="margin:28px 0 0;padding-top:26px;border-top:1.5px dashed #d9c98c;display:flex;justify-content:center">
-        ${proofSeal()}
-      </div>
-      <div style="margin-top:30px;display:flex;align-items:center;justify-content:center;gap:16px">
-        <div style="height:1px;width:140px;background:linear-gradient(90deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
-        <span style="font-family:'Marcellus',serif;font-size:16px;letter-spacing:7px;${PROOF_FOIL}">ORDIZ</span>
-        <div style="height:1px;width:140px;background:linear-gradient(270deg,rgba(201,162,39,0),${PROOF_GOLD})"></div>
-      </div>
+      <div style="margin-top:${story ? 96 : 78}px;z-index:3">${s4272Info(C, t, p, dateStr)}</div>
+      <div style="margin-top:auto;z-index:6">${s4272Footer(C, shareUrl)}</div>
     </div>
   </div>`;
 }
@@ -544,19 +647,20 @@ function imgToDataUrl(url) {
     } catch (e) { resolve(null); }
   });
 }
-async function renderProofCard(p, shareUrl) {
-  const isFull = !!p.product_image;
-  // تحميل الصور كـ data URL (موثوق: يتجاوز مشاكل CORS/الروابط المنتهية — الصورة المكسورة تُحذف بهدوء)
+async function renderProofCard(p, shareUrl, format) {
+  const story = (format === "story");
   const [logoData, imgData] = await Promise.all([
     imgToDataUrl(safeUrlX(p.logo_url || "")),
     imgToDataUrl(safeUrlX(p.product_image || ""))
   ]);
   let card = document.getElementById("proofCard");
   if (!card) { card = document.createElement("div"); card.id = "proofCard"; document.body.appendChild(card); }
-  const lang = currentLangCode();
-  card.dir = (lang === "ar") ? "rtl" : "ltr";
-  card.innerHTML = buildProofCard(Object.assign({}, p, { _logoData: logoData, _imgData: imgData }), shareUrl, isFull);
-  // إصلاح html2canvas: لا يرسم الصور المحددة بـmax-width فقط — ننتظر تحميلها ونضبط أبعاداً صريحة
+  card.innerHTML = buildProofCard(Object.assign({}, p, { _logoData: logoData, _imgData: imgData }), shareUrl, story ? "story" : "square");
+  const qrEl = document.getElementById("proofQr");
+  if (qrEl && typeof QRCode !== "undefined") {
+    qrEl.innerHTML = "";
+    new QRCode(qrEl, { text: shareUrl, width: 96, height: 96, correctLevel: QRCode.CorrectLevel.M, colorDark: "#081426", colorLight: "#ffffff" });
+  }
   const imgs = Array.from(card.querySelectorAll("img"));
   await Promise.all(imgs.map((im) => (im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 5000); }))));
   imgs.forEach((im) => {
@@ -565,40 +669,52 @@ async function renderProofCard(p, shareUrl) {
       im.style.height = im.offsetHeight + "px";
       im.style.maxWidth = "none";
       im.style.maxHeight = "none";
-      im.style.objectFit = "fill";
     }
   });
   try {
     await Promise.all([
-      document.fonts.load('400 40px "Aref Ruqaa"'),
-      document.fonts.load('700 30px "Amiri"'),
-      document.fonts.load('800 16px "Cairo"'),
+      document.fonts.load('900 40px "Cairo"'),
+      document.fonts.load('700 17px "Cairo"'),
       document.fonts.load('400 30px "Marcellus"')
     ]);
   } catch (e) { /* ignore */ }
-  const canvas = await html2canvas(card, { backgroundColor: "#FCFAF4", scale: 2, useCORS: true, logging: false });
+  const canvas = await html2canvas(card, { backgroundColor: "#081426", scale: 2, useCORS: true, logging: false });
   return canvas;
 }
 async function downloadProof(p, shareUrl, thank) {
   try {
     await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
-    const canvas = await renderProofCard(p, shareUrl);
+    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
+    const canvas = await renderProofCard(p, shareUrl, "square");
     const link = document.createElement("a");
-    link.download = "ORDIZ-proof-" + Date.now() + ".png";
+    link.download = "ORDIZ-original-" + Date.now() + ".png";
     link.href = canvas.toDataURL("image/png");
     link.click();
     toast("✓ " + t("downloadProof"), "success");
   } catch (e) { console.error("downloadProof:", e); toast("فشل إنشاء البطاقة", "error"); }
 }
+async function downloadProofStory(p, shareUrl) {
+  try {
+    await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
+    const canvas = await renderProofCard(p, shareUrl, "story");
+    const link = document.createElement("a");
+    link.download = "ORDIZ-original-story-" + Date.now() + ".png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    toast("✓ " + t("downloadProof"), "success");
+  } catch (e) { console.error("downloadProofStory:", e); toast("فشل إنشاء البطاقة", "error"); }
+}
 async function shareProof(p, shareUrl, thank) {
   try {
     await ensureScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
-    const canvas = await renderProofCard(p, shareUrl);
+    await ensureScript("https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js");
+    const canvas = await renderProofCard(p, shareUrl, "square");
     const blob = await new Promise((resolve, reject) => {
       try { canvas.toBlob(b => (b ? resolve(b) : reject(new Error("blob failed"))), "image/png"); }
       catch (e) { reject(e); }
     });
-    const file = new File([blob], "ORDIZ-proof-" + Date.now() + ".png", { type: "image/png" });
+    const file = new File([blob], "ORDIZ-original-" + Date.now() + ".png", { type: "image/png" });
     const canShareFile = typeof navigator.canShare === "function" && typeof navigator.share === "function" && navigator.canShare({ files: [file] });
     if (canShareFile) {
       try {
@@ -607,7 +723,7 @@ async function shareProof(p, shareUrl, thank) {
       } catch (e) { if (e && e.name === "AbortError") return; }
     }
     const a = document.createElement("a");
-    a.download = "ORDIZ-proof-" + Date.now() + ".png";
+    a.download = "ORDIZ-original-" + Date.now() + ".png";
     a.href = canvas.toDataURL("image/png");
     a.click();
     const text = [t("proofCardTitle"), t("proofVerified"), p.brand || "", p.product_name || "", shareUrl].filter(Boolean).join("\n");
@@ -615,6 +731,7 @@ async function shareProof(p, shareUrl, thank) {
     catch (e) { toast(t("errorConn"), "error"); }
   } catch (e) { console.error("shareProof:", e); toast("فشل مشاركة البطاقة", "error"); }
 }
+
 function renderPremiumOriginal(data) {
   const p = data.product || {};
   window.__lastVerifiedProduct = { brand: p.brand || null, product_name: p.product_name || null, reference: p.reference || null, lot: p.lot || null, manufacture_date: p.manufacture_date || null, expiry_date: p.expiry_date || null };
@@ -646,6 +763,7 @@ function renderPremiumOriginal(data) {
       ${contactHtml}
       <div class="p-actions">
         <button type="button" class="proof-action proof-download" id="proofDownload" title="${escapeHtml(t("downloadProof"))}" aria-label="${escapeHtml(t("downloadProof"))}">⬇️</button>
+        <button type="button" class="proof-action proof-story" id="proofDownloadStory" title="نسخة القصص 9:16" aria-label="نسخة القصص 9:16">📲</button>
         <button type="button" class="proof-action proof-share" id="proofShare" title="${escapeHtml(t("shareProof"))}" aria-label="${escapeHtml(t("shareProof"))}">📤</button>
       </div>
       ${detailsHtml ? `<details class="p-details"><summary>📋 ${escapeHtml(t("detailsLabel"))}</summary><div class="card-details">${detailsHtml}</div></details>` : ""}
@@ -653,6 +771,7 @@ function renderPremiumOriginal(data) {
   `);
   setTimeout(() => {
     const dl = document.getElementById("proofDownload"); if (dl) dl.onclick = () => downloadProof(p, shareUrl, thank);
+    const dst = document.getElementById("proofDownloadStory"); if (dst) dst.onclick = () => downloadProofStory(p, shareUrl);
     const sh = document.getElementById("proofShare"); if (sh) sh.onclick = () => shareProof(p, shareUrl, thank);
     const cp = document.getElementById("shareLinkCopy"); if (cp) cp.onclick = () => copyText(shareUrl);
   }, 50);
