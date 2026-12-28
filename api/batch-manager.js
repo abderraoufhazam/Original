@@ -1671,13 +1671,28 @@ async function handleWilayaStats(req, res) {
       } catch (e) {}
     }
 
-    const [vr, rr] = await Promise.all([
-      fetch(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result,brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=50000`, { headers: h }),
-      fetch(`${SUPABASE_URL}/rest/v1/fake_reports?select=wilaya,product_brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&limit=20000`, { headers: h })
+    // S5-01: جلب كل الصفوف بالصفحات (سقف PostgREST 1000) حتى لا تسقط التحققات التاريخية
+    async function fetchAllRows(base) {
+      const rows = [];
+      let offset = 0;
+      while (offset < 500000) {
+        const r = await fetch(`${base}&limit=1000&offset=${offset}`, { headers: h });
+        if (!r.ok) break;
+        const page = await r.json();
+        if (!Array.isArray(page) || page.length === 0) break;
+        rows.push(...page);
+        if (page.length < 1000) break;
+        offset += 1000;
+      }
+      return rows;
+    }
+    const [vrowsAll, rrowsAll] = await Promise.all([
+      fetchAllRows(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result,brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&order=id.asc`),
+      fetchAllRows(`${SUPABASE_URL}/rest/v1/fake_reports?select=wilaya,product_brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&order=id.asc`)
     ]);
 
-    const vrows = (vr.ok ? await vr.json() : []).filter(r => aliases.has(norm(r.brand)));
-    const rrows = (rr.ok ? await rr.json() : []).filter(r => aliases.has(norm(r.product_brand)));
+    const vrows = vrowsAll.filter(r => aliases.has(norm(r.brand)));
+    const rrows = rrowsAll.filter(r => aliases.has(norm(r.product_brand)));
 
     const agg = {};
     const ensure = (code) => {
