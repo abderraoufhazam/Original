@@ -147,7 +147,27 @@
     "READ": { ar: "مقروء", fr: "Lu", en: "Read" },
     "UNPAID": { ar: "غير مدفوع", fr: "Non payé", en: "Unpaid" },
     "PAID": { ar: "مدفوع", fr: "Payé", en: "Paid" },
-    "PARTIAL": { ar: "جزئي", fr: "Partiel", en: "Partial" }
+    "PARTIAL": { ar: "جزئي", fr: "Partiel", en: "Partial" },
+    "Erreur": { ar: "خطأ", fr: "Erreur", en: "Error" },
+    "MFA indisponible": { ar: "MFA غير متاح", fr: "MFA indisponible", en: "MFA unavailable" },
+    "Impossible de générer le QR": { ar: "تعذّر إنشاء رمز QR", fr: "Impossible de générer le QR", en: "Could not generate QR" },
+    "impossible de générer": { ar: "تعذّر الإنشاء", fr: "impossible de générer", en: "could not generate" },
+    "SE CONNECTER": { ar: "تسجيل الدخول", fr: "SE CONNECTER", en: "SIGN IN" },
+    "Ce compte n'est pas autorisé.": { ar: "هذا الحساب غير مصرّح به.", fr: "Ce compte n'est pas autorisé.", en: "This account is not authorized." },
+    "NON TROUVÉ": { ar: "غير موجود", fr: "NON TROUVÉ", en: "NOT FOUND" },
+    "AUCUN RÉSULTAT": { ar: "لا توجد نتيجة", fr: "AUCUN RÉSULTAT", en: "NO RESULT" },
+    "✅ Supprimée": { ar: "✅ تم الحذف", fr: "✅ Supprimée", en: "✅ Deleted" },
+    "✓ LOT CRÉÉ": { ar: "✓ تم إنشاء الدفعة", fr: "✓ LOT CRÉÉ", en: "✓ LOT CREATED" },
+    "codes générés": { ar: "كود مُولّد", fr: "codes générés", en: "codes generated" },
+    "✓ SUPPRESSION": { ar: "✓ الحذف", fr: "✓ SUPPRESSION", en: "✓ DELETED" },
+    "codes supprimés": { ar: "كود محذوف", fr: "codes supprimés", en: "codes deleted" },
+    "تعذّر التحميل: ": { ar: "تعذّر التحميل: ", fr: "Impossible de charger : ", en: "Could not load: " },
+    "أدخل عدداً صحيحاً أكبر من صفر": { ar: "أدخل عدداً صحيحاً أكبر من صفر", fr: "Entrez un nombre entier supérieur à zéro", en: "Enter an integer greater than zero" },
+    "تمت الإضافة": { ar: "تمت الإضافة", fr: "Ajouté", en: "Added" },
+    "أُضيف": { ar: "أُضيف", fr: "ajouté", en: "added" },
+    "خطأ غير معروف": { ar: "خطأ غير معروف", fr: "Erreur inconnue", en: "Unknown error" },
+    "قيد الانتظار": { ar: "قيد الانتظار", fr: "En attente", en: "Pending" },
+    "مفعّلة": { ar: "مفعّلة", fr: "Active", en: "Active" }
   };
 
   function tr(s) {

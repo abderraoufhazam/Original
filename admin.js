@@ -227,10 +227,10 @@ function maskHistoricalAttempt(v = "") {
 async function loadLog() {
   const container = $("logList");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   // S4-12 / F-02: never download the raw historical secret_code column to the browser.
   const { data, error } = await sb.from("qr_verifications").select("id,result,brand,lot,ip,city,created_at").order("created_at", { ascending: false }).limit(100);
-  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucune vérification.</p>`; return; }
+  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">${tr("Aucune vérification.")}</p>`; return; }
   let html = "";
   data.forEach(r => {
     const statusClass = r.result === "ORIGINAL" ? "success" : r.result === "USED" ? "warning" : "danger";
@@ -248,12 +248,12 @@ async function loadLog() {
 async function loadFeedback() {
   const container = $("feedbackList");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   // S4-12 / F-02: safe view masks legacy feedback code and never exposes hash/raw columns.
   let query = sb.from("qr_feedback_safe").select("id,type,rating,comment,ip,created_at").order("created_at", { ascending: false }).limit(200);
   if (currentFeedbackFilter !== "all") query = query.eq("type", currentFeedbackFilter);
   const { data, error } = await query;
-  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucun avis.</p>`; return; }
+  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">${tr("Aucun avis.")}</p>`; return; }
   let html = "";
   data.forEach(r => {
     const isRating = r.type === "rating";
@@ -278,11 +278,11 @@ async function loadMessagesBadge() {
 async function loadMessages() {
   const container = $("messagesList");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   let query = sb.from("brand_messages").select("*").order("created_at", { ascending: false }).limit(100);
   if (currentMessagesFilter !== "all") query = query.eq("status", currentMessagesFilter);
   const { data, error } = await query;
-  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucun message.</p>`; return; }
+  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">${tr("Aucun message.")}</p>`; return; }
   let html = "";
   data.forEach(m => {
     const isNew = m.status === "NEW";
@@ -307,11 +307,11 @@ async function loadBrands() {
   const container = $("brandsList");
   const statsBox = $("brandsStats");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   if (statsBox) statsBox.innerHTML = "";
 
   const token = await getAdminToken();
-  if (!token) { container.innerHTML = `<p class="muted">Non connecté.</p>`; return; }
+  if (!token) { container.innerHTML = `<p class="muted">${tr("Non connecté.")}</p>`; return; }
 
   try {
     const res = await fetch("/api/orders?action=list-brands", {
@@ -322,7 +322,7 @@ async function loadBrands() {
     const data = await res.json();
 
     if (data.status !== "OK") {
-      container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(data.message || "")}</p>`;
+      container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(data.message || "")}</p>`;
       return;
     }
 
@@ -340,7 +340,7 @@ async function loadBrands() {
     }
 
     if (brands.length === 0) {
-      container.innerHTML = `<p class="muted">Aucune marque.</p>`;
+      container.innerHTML = `<p class="muted">${tr("Aucune marque.")}</p>`;
       return;
     }
 
@@ -398,7 +398,7 @@ async function loadBrands() {
       };
     });
   } catch (err) {
-    container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`;
+    container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -410,7 +410,7 @@ async function loadVisitors() {
   const statsBox = $("visitorStats");
   if (!container) return;
 
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   if (statsBox) statsBox.innerHTML = "";
 
   try {
@@ -434,7 +434,7 @@ async function loadVisitors() {
 
     const { data, error } = await query;
     if (error || !data || data.length === 0) {
-      container.innerHTML = `<p class="muted">Aucune visite.</p>`;
+      container.innerHTML = `<p class="muted">${tr("Aucune visite.")}</p>`;
       return;
     }
 
@@ -457,7 +457,7 @@ async function loadVisitors() {
         </div>`;
     });
     container.innerHTML = html;
-  } catch (err) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`; }
+  } catch (err) { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
 }
 
 const WILAYA_NAMES = ["01 - أدرار","02 - الشلف","03 - الأغواط","04 - أم البواقي","05 - باتنة","06 - بجاية","07 - بسكرة","08 - بشار","09 - البليدة","10 - البويرة","11 - تمنراست","12 - تبسة","13 - تلمسان","14 - تيارت","15 - تيزي وزو","16 - الجزائر","17 - الجلفة","18 - جيجل","19 - سطيف","20 - سعيدة","21 - سكيكدة","22 - سيدي بلعباس","23 - عنابة","24 - قالمة","25 - قسنطينة","26 - المدية","27 - مستغانم","28 - المسيلة","29 - معسكر","30 - ورقلة","31 - وهران","32 - البيض","33 - إليزي","34 - برج بوعريريج","35 - بومرداس","36 - الطارف","37 - تندوف","38 - تيسمسيلت","39 - الوادي","40 - خنشلة","41 - سوق أهراس","42 - تيبازة","43 - ميلة","44 - عين الدفلى","45 - النعامة","46 - عين تموشنت","47 - غرداية","48 - غليزان","49 - تيميمون","50 - برج باجي مختار","51 - أولاد جلال","52 - بني عباس","53 - عين صالح","54 - عين قزام","55 - تقرت","56 - جانت","57 - المغير","58 - المنيعة","59 - أفلو","60 - بريكة","61 - القنطرة","62 - بئر العاتر","63 - العريشة","64 - قصر الشلالة","65 - عين وسارة","66 - مسعد","67 - قصر البخاري","68 - بوسعادة","69 - الأبيض سيدي الشيخ"];
@@ -483,7 +483,7 @@ async function loadFakes() {
   const heatmapBox = $("wilayaHeatmap");
   if (!container) return;
 
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   if (statsBox) statsBox.innerHTML = "";
   if (heatmapBox) heatmapBox.innerHTML = "";
 
@@ -492,7 +492,7 @@ async function loadFakes() {
     if (currentFakesFilter !== "all") query = query.eq("status", currentFakesFilter);
 
     const { data, error } = await query;
-    if (error) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(error.message)}</p>`; return; }
+    if (error) { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(error.message)}</p>`; return; }
 
   const { data: allData } = await sb.from("fake_reports_safe").select("wilaya, status, ai_analyzed").limit(5000);
 
@@ -534,7 +534,7 @@ async function loadFakes() {
       heatmapBox.innerHTML = heatHtml;
     }
 
-    if (!data || data.length === 0) { container.innerHTML = `<p class="muted">Aucun signalement.</p>`; return; }
+    if (!data || data.length === 0) { container.innerHTML = `<p class="muted">${tr("Aucun signalement.")}</p>`; return; }
 
     let html = "";
     data.forEach(r => {
@@ -560,7 +560,7 @@ ${r.attempted_code ? `<div><b>Code essayé</b><span style="font-family:monospace
         </div>`;
     });
     container.innerHTML = html;
-  } catch (err) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`; }
+  } catch (err) { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
 }
 
 window.markFakeReviewed = async function(id) {
@@ -590,10 +590,10 @@ function riskBadge(level) {
 }
 async function loadRiskDashboard() {
   const c = $("riskContent"); if (!c) return;
-  c.innerHTML = `<p class="muted">Chargement des indicateurs...</p>`;
+  c.innerHTML = `<p class="muted">${tr("Chargement des indicateurs...")}</p>`;
   try {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    if (!session) { c.innerHTML = `<p class="muted">${tr("Session requise.")}</p>`; return; }
     const res = await fetch("/api/batch-manager?action=risk-overview", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: "{}" });
     const d = await res.json();
     if (!res.ok || d.status !== "OK") throw new Error((d && d.message) || "Analyse indisponible");
@@ -627,7 +627,7 @@ c.innerHTML = `<div class="stats-grid" style="margin-bottom:14px;">${cards}</div
 ${rows || `<p class="muted">Aucun indicateur.</p>`}
 <h3 style="font-size:15px;margin:18px 0 10px;">Revue humaine (décision tracée)</h3>
 ${reviewForms || `<p class="muted">Aucun cas à revoir.</p>`}`;
-  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Analyse indisponible")}</p>`; }
+  } catch (e) { c.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "Analyse indisponible")}</p>`; }
 }
 
 window.saveRiskReview = async function(ref) {
@@ -645,9 +645,9 @@ window.saveRiskReview = async function(ref) {
 // ============================================================
 async function loadRiskAlerts() {
   const c = $("riskAlertContent"); if (!c) return;
-  c.innerHTML = `<p class="muted">Chargement des alertes...</p>`;
+  c.innerHTML = `<p class="muted">${tr("Chargement des alertes...")}</p>`;
   try {
-    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">${tr("Session requise.")}</p>`; return; }
     const body = { limit: 200, offset: 0, status: $("riskAlertStatus")?.value || "", level: $("riskAlertLevel")?.value || "", search: ($("riskAlertSearch")?.value || "").trim() };
     const res = await fetch("/api/batch-manager?action=risk-alerts", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify(body) });
     const d = await res.json().catch(() => ({})); if (!res.ok || d.status !== "OK") throw new Error((d && d.message) || "Alertes indisponibles");
@@ -660,8 +660,8 @@ async function loadRiskAlerts() {
       ${r.review ? `<div class="muted" style="font-size:12px;margin-top:4px;">Revue: ${escapeHtml(r.review.decision || "")} (${escapeHtml(r.review.created_at || "")})</div>` : ""}
       ${r.status === "UNREAD" ? `<button onclick="markRiskAlertRead(${r.id})" class="btn btn-ghost" style="margin-top:6px;font-size:12px;padding:5px 10px;">Marquer lue</button>` : ""}
     </div>`).join("");
-    c.innerHTML = `<p class="muted" style="font-size:12px;">${escapeHtml(String(d.total ?? 0))} alerte(s)</p>${html || `<p class="muted">Aucune alerte.</p>`}`;
-  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Alertes indisponibles")}</p>`; }
+    c.innerHTML = `<p class="muted" style="font-size:12px;">${escapeHtml(String(d.total ?? 0))} alerte(s)</p>${html || `<p class="muted">${tr("Aucune alerte.")}</p>`}`;
+  } catch (e) { c.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "Alertes indisponibles")}</p>`; }
 }
 
 window.markRiskAlertRead = async function(id) {
@@ -679,9 +679,9 @@ window.markRiskAlertRead = async function(id) {
 let auditOffset = 0; const AUDIT_LIMIT = 50;
 async function loadAuditLog() {
   const c = $("auditContent"); if (!c) return;
-  c.innerHTML = `<p class="muted">Chargement du journal...</p>`;
+  c.innerHTML = `<p class="muted">${tr("Chargement du journal...")}</p>`;
   try {
-    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">${tr("Session requise.")}</p>`; return; }
     const fromV = $("auditFrom")?.value || ""; const toV = $("auditTo")?.value || "";
     const body = { limit: AUDIT_LIMIT, offset: auditOffset, action_filter: $("auditAction")?.value || "", admin: ($("auditAdmin")?.value || "").trim(), search: ($("auditSearch")?.value || "").trim(), from: fromV ? fromV + "T00:00:00" : "", to: toV ? toV + "T23:59:59.999" : "" };
     const res = await fetch("/api/batch-manager?action=audit-log", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify(body) });
@@ -693,10 +693,10 @@ async function loadAuditLog() {
       <div class="muted" style="font-size:11px;">Source: ${escapeHtml(r.source || "")} · IP: ${escapeHtml(r.ip || "—")}</div>
       <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;">Détails</summary><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0 0;">${escapeHtml(JSON.stringify(r.detail || {}, null, 1))}</pre></details>
     </div>`).join("");
-    c.innerHTML = `<p class="muted" style="font-size:12px;">${escapeHtml(String(d.total ?? 0))} événement(s)</p>${html || `<p class="muted">Aucun événement.</p>`}`;
+    c.innerHTML = `<p class="muted" style="font-size:12px;">${escapeHtml(String(d.total ?? 0))} événement(s)</p>${html || `<p class="muted">${tr("Aucun événement.")}</p>`}`;
     const page = Math.floor(auditOffset / AUDIT_LIMIT) + 1; const pages = Math.max(1, Math.ceil((d.total || 0) / AUDIT_LIMIT)); if ($("auditPageInfo")) $("auditPageInfo").textContent = `Page ${page} / ${pages}`;
     if ($("auditPrevBtn")) $("auditPrevBtn").disabled = auditOffset <= 0; if ($("auditNextBtn")) $("auditNextBtn").disabled = auditOffset + AUDIT_LIMIT >= (d.total || 0);
-  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Journal indisponible")}</p>`; }
+  } catch (e) { c.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "Journal indisponible")}</p>`; }
 }
 
 // ============================================================
@@ -708,9 +708,9 @@ async function auditMfa(event) {
 }
 async function loadMfaPanel() {
   const c = $("mfaContent"); if (!c) return;
-  c.innerHTML = `<p class="muted">Chargement de la sécurité du compte...</p>`;
+  c.innerHTML = `<p class="muted">${tr("Chargement de la sécurité du compte...")}</p>`;
   try {
-    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">Session requise.</p>`; return; }
+    const { data: { session } } = await sb.auth.getSession(); if (!session) { c.innerHTML = `<p class="muted">${tr("Session requise.")}</p>`; return; }
     const { data, error } = await sb.auth.mfa.listFactors();
     if (error) throw error;
     const factors = (data && (data.totp || data.all || [])) || [];
@@ -730,7 +730,7 @@ async function loadMfaPanel() {
         <div id="mfaRecoveryArea" style="margin-top:12px;"></div>
       </div>` : ''}
       <p class="muted" style="font-size:12px;margin-top:12px;">Après activation, conservez une sauvegarde de votre application d'authentification et de vos codes de récupération.</p>`;
-  } catch (e) { c.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "MFA indisponible")}</p>`; }
+  } catch (e) { c.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "MFA indisponible")}</p>`; }
 }
 window.mfaStartEnroll = async function() {
   const area = $("mfaEnrollArea"); if (!area) return;
@@ -751,7 +751,7 @@ window.mfaStartEnroll = async function() {
         <button onclick="loadMfaPanel()" class="btn btn-ghost" style="font-size:13px;">Annuler</button>
       </div>
     </div>`;
-  } catch (e) { area.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "Impossible de générer le QR")}</p>`; }
+  } catch (e) { area.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "Impossible de générer le QR")}</p>`; }
 };
 window.mfaVerify = async function() {
   const code = ($("mfaCode")?.value || '').trim();
@@ -800,7 +800,7 @@ window.mfaGenerateRecovery = async function() {
       </div>
     </div>`;
     window.__recoveryCodes = codes;
-  } catch (e) { area.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message || "impossible de générer")}</p>`; }
+  } catch (e) { area.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "impossible de générer")}</p>`; }
 };
 window.mfaCopyRecovery = function() {
   if (window.__recoveryCodes && window.__recoveryCodes.length) {
@@ -916,10 +916,10 @@ function openFaqForm(item) {
 async function loadFAQ() {
   const container = $("faqList");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
 
   const { data, error } = await sb.from("faq_items").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true });
-  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucune question.</p>`; return; }
+  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">${tr("Aucune question.")}</p>`; return; }
 
   let html = "";
   data.forEach(item => {
@@ -968,10 +968,10 @@ window.deleteFaqItem = async function(id) {
 async function loadDeleteLog() {
   const container = $("deleteLogList");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
 
   const { data, error } = await sb.from("qr_delete_logs").select("*").order("deleted_at", { ascending: false }).limit(20);
-  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">Aucune suppression.</p>`; return; }
+  if (error || !data || data.length === 0) { container.innerHTML = `<p class="muted">${tr("Aucune suppression.")}</p>`; return; }
 
   let html = "";
   data.forEach(r => {
@@ -1182,12 +1182,12 @@ async function loadAdvancedSearch() {
   const dateFrom = $("advSearchDateFrom")?.value || "";
   const dateTo = $("advSearchDateTo")?.value || "";
 
-  resultsBox.innerHTML = `<p class="muted">Recherche...</p>`;
+  resultsBox.innerHTML = `<p class="muted">${tr("Recherche...")}</p>`;
   if (statsBox) statsBox.style.display = "none";
 
   try {
     const token = await getAdminToken();
-    if (!token) { resultsBox.innerHTML = `<p class="muted">Connectez-vous.</p>`; return; }
+    if (!token) { resultsBox.innerHTML = `<p class="muted">${tr("Connectez-vous.")}</p>`; return; }
 
     // S4-1: server-side admin search; never reads secret_code via PostgREST,
     // never returns the full code (display is masked server-side).
@@ -1198,7 +1198,7 @@ async function loadAdvancedSearch() {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status !== "OK") {
-      resultsBox.innerHTML = `<p class="muted">Erreur : ${escapeHtml(json.message || ("HTTP " + res.status))}</p>`;
+      resultsBox.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(json.message || ("HTTP " + res.status))}</p>`;
       return;
     }
 
@@ -1229,7 +1229,7 @@ async function loadAdvancedSearch() {
       </div>`;
     });
     resultsBox.innerHTML = html;
-  } catch (err) { resultsBox.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`; }
+  } catch (err) { resultsBox.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
 }
 
 // ============================================================
@@ -1243,7 +1243,7 @@ async function loadOrders() {
   const statsBox = $("ordersStats");
   if (!container) return;
 
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   if (statsBox) statsBox.innerHTML = "";
 
   const token = await getAdminToken();
@@ -1261,7 +1261,7 @@ async function loadOrders() {
     });
     const data = await res.json();
 
-    if (data.status !== "OK") { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(data.message || "")}</p>`; return; }
+    if (data.status !== "OK") { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(data.message || "")}</p>`; return; }
 
     const orders = data.orders || [];
 
@@ -1308,7 +1308,7 @@ async function loadOrders() {
         </div>`;
     });
     container.innerHTML = html;
-  } catch (err) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`; }
+  } catch (err) { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
 }
 
 // ============================================================
@@ -1318,7 +1318,7 @@ async function loadDebts() {
   const container = $("debtsList");
   const statsBox = $("debtsStats");
   if (!container) return;
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   if (statsBox) statsBox.innerHTML = "";
 
   try {
@@ -1405,7 +1405,7 @@ async function loadDebts() {
     container.querySelectorAll(".mark-paid-btn").forEach(btn => {
       btn.onclick = () => markDebtAsPaid(btn.dataset.orderIds);
     });
-  } catch (err) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`; }
+  } catch (err) { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
 }
 
 async function markDebtAsPaid(idsStr) {
@@ -1440,7 +1440,7 @@ async function loadInventory() {
   const badge = $("inventoryBadge");
   if (!container) return;
 
-  container.innerHTML = `<p class="muted">Chargement...</p>`;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
   if (statsBox) statsBox.innerHTML = "";
 
   try {
@@ -1489,7 +1489,7 @@ async function loadInventory() {
       </div>`;
     });
     container.innerHTML = html;
-  } catch (err) { container.innerHTML = `<p class="muted">Erreur : ${escapeHtml(err.message)}</p>`; }
+  } catch (err) { container.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
 }
 
 // ============================================================
@@ -1562,7 +1562,7 @@ async function refresh() {
   const isAdmin = await checkAdminServer(session.access_token);
   if (!isAdmin) {
     await sb.auth.signOut(); const lp = $("loginPage"); if (lp) lp.classList.remove("hidden"); const aa = $("adminApp"); if (aa) aa.classList.add("hidden");
-    const el = $("loginError"); if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">⛔ Ce compte n'est pas autorisé.</p>`; el.classList.remove("hidden"); }
+    const el = $("loginError"); if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">⛔ ${tr("Ce compte n'est pas autorisé.")}</p>`; el.classList.remove("hidden"); }
     return;
   }
   // S4-22 — if this admin has a verified TOTP factor but the session is AAL1, require MFA before showing the dashboard.
@@ -1601,10 +1601,10 @@ if (_lfb) _lfb.addEventListener("submit", async (e) => {
   const lb = $("loginBtn");
   if (lb) { lb.disabled = true; lb.textContent = "CONNEXION..."; }
   const { data, error } = await sb.auth.signInWithPassword({ email: emailInput, password: passwordInput });
-  if (error) { if (lb) { lb.disabled = false; lb.textContent = "SE CONNECTER"; } if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">${escapeHtml(error.message)}</p>`; el.classList.remove("hidden"); } return; }
+  if (error) { if (lb) { lb.disabled = false; lb.textContent = tr("SE CONNECTER"); } if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">${escapeHtml(error.message)}</p>`; el.classList.remove("hidden"); } return; }
   const isAdmin = await checkAdminServer(data.session.access_token);
-  if (!isAdmin) { await sb.auth.signOut(); if (lb) { lb.disabled = false; lb.textContent = "SE CONNECTER"; } if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">⛔ Ce compte n'est pas autorisé.</p>`; el.classList.remove("hidden"); } return; }
-  if (el) el.classList.add("hidden"); if (lb) { lb.disabled = false; lb.textContent = "SE CONNECTER"; }
+  if (!isAdmin) { await sb.auth.signOut(); if (lb) { lb.disabled = false; lb.textContent = tr("SE CONNECTER"); } if (el) { el.className = "result danger"; el.innerHTML = `<p style="margin:0">⛔ ${tr("Ce compte n'est pas autorisé.")}</p>`; el.classList.remove("hidden"); } return; }
+  if (el) el.classList.add("hidden"); if (lb) { lb.disabled = false; lb.textContent = tr("SE CONNECTER"); }
   refresh();
 });
 
@@ -1766,17 +1766,17 @@ const lotValue = $("lot").value.trim();
       lastLogo = $("logo_url").value.trim() || "";
       if (ar) {
         ar.className = "result success";
-        ar.innerHTML = `<h2>✓ LOT CRÉÉ</h2><p>${data.inserted} codes générés.</p>`;
+        ar.innerHTML = `<h2>${tr("✓ LOT CRÉÉ")}</h2><p>${data.inserted} ${tr("codes générés")}.</p>`;
       }
       const pb = $("printBtn"); if (pb) pb.classList.remove("hidden");
       const ebt = $("exportNewLotBtn"); if (ebt) ebt.classList.remove("hidden");
       loadStats();
       loadCharts();
     } else {
-      if (ar) { ar.className = "result danger"; ar.innerHTML = `<p>Erreur : ${escapeHtml(data.message || "")}</p>`; }
+      if (ar) { ar.className = "result danger"; ar.innerHTML = `<p>${tr("Erreur : ")}${escapeHtml(data.message || "")}</p>`; }
     }
   } catch (err) {
-    if (ar) { ar.className = "result danger"; ar.innerHTML = `<p>Erreur : ${escapeHtml(err.message)}</p>`; }
+    if (ar) { ar.className = "result danger"; ar.innerHTML = `<p>${tr("Erreur : ")}${escapeHtml(err.message)}</p>`; }
   } finally {
     _cb.disabled = false;
     _cb.textContent = "CRÉER LE LOT";
@@ -1824,7 +1824,7 @@ if (_sBtn) _sBtn.onclick = async () => {
 
   if (error || !data || data.length === 0) {
     res.className = "result danger";
-    res.innerHTML = `<h2>NON TROUVÉ</h2>`;
+    res.innerHTML = `<h2>${tr("NON TROUVÉ")}</h2>`;
     return;
   }
 
@@ -1883,7 +1883,7 @@ if (_llb) _llb.onclick = async () => {
 
   if (firstError || all.length === 0) {
     info.className = "result danger";
-    info.innerHTML = `<h2>AUCUN RÉSULTAT</h2>`;
+    info.innerHTML = `<h2>${tr("AUCUN RÉSULTAT")}</h2>`;
     return;
   }
 
@@ -2324,7 +2324,7 @@ if (_pdb) _pdb.onclick = async () => {
 
   const { data, error } = await sb.from("qr_codes").select("secret_status").eq("lot", lot);
   if (error || !data || data.length === 0) {
-    if (preview) { preview.className = "result danger"; preview.innerHTML = `<h2>AUCUN RÉSULTAT</h2>`; }
+    if (preview) { preview.className = "result danger"; preview.innerHTML = `<h2>${tr("AUCUN RÉSULTAT")}</h2>`; }
     return;
   }
   pendingDeleteLot = lot;
@@ -2353,7 +2353,7 @@ if (_cdb) _cdb.onclick = async () => {
     if (error) throw error;
     try { await sb.from("qr_delete_logs").insert({ lot, count, action: "DELETE" }); } catch (e) {}
     const res = $("deleteResult");
-    if (res) { res.className = "result success"; res.innerHTML = `<h2>✓ SUPPRESSION</h2><p>${count} codes supprimés</p>`; }
+    if (res) { res.className = "result success"; res.innerHTML = `<h2>${tr("✓ SUPPRESSION")}</h2><p>${count} ${tr("codes supprimés")}</p>`; }
     if ($("deletePreview")) $("deletePreview").classList.add("hidden");
     if ($("deleteConfirmBox")) $("deleteConfirmBox").classList.add("hidden");
     if ($("deleteLotSearch")) $("deleteLotSearch").value = "";
@@ -2608,7 +2608,7 @@ window.openOrderDetails = async function(orderId) {
       body: JSON.stringify({ access_token: token, order_id: orderId })
     });
     const data = await res.json();
-    if (data.status !== "OK" || !data.order) { body.innerHTML = `<p class="muted">Erreur</p>`; return; }
+    if (data.status !== "OK" || !data.order) { body.innerHTML = `<p class="muted">${tr("Erreur")}</p>`; return; }
 
     const o = data.order;
     currentOrderId = orderId;
@@ -2657,7 +2657,7 @@ window.openOrderDetails = async function(orderId) {
     $("saveOrderChangesBtn").onclick = () => saveOrderChanges(o.id);
     $("printInvoiceFromDetails").onclick = () => printOrderInvoice(o.id);
     $("deleteOrderBtn").onclick = () => deleteOrder(o.id);
-  } catch (e) { body.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message)}</p>`; }
+  } catch (e) { body.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message)}</p>`; }
 };
 
 async function saveOrderChanges(orderId) {
@@ -2692,7 +2692,7 @@ async function deleteOrder(orderId) {
       body: JSON.stringify({ access_token: token, order_id: orderId })
     });
     const data = await res.json();
-    if (data.status === "OK") { window.toast("✅ Supprimée", "success"); $("orderDetailsModal").classList.add("hidden"); loadOrders(); }
+    if (data.status === "OK") { window.toast(tr("✅ Supprimée"), "success"); $("orderDetailsModal").classList.add("hidden"); loadOrders(); }
     else window.toast("Erreur : " + (data.message || ""), "error");
   } catch (e) { window.toast("Erreur réseau", "error"); }
 }
@@ -2717,7 +2717,7 @@ window.openBrandDetails = async function(brandName) {
 
   try {
     const brand = (window.__allBrands || allBrandsCache || []).find(b => b.brand_name.toLowerCase() === brandName.toLowerCase());
-    if (!brand) { body.innerHTML = `<p class="muted">Marque introuvable.</p>`; return; }
+    if (!brand) { body.innerHTML = `<p class="muted">${tr("Marque introuvable.")}</p>`; return; }
 
     const token = await getAdminToken();
     let orders = [];
@@ -2799,7 +2799,7 @@ window.openBrandDetails = async function(brandName) {
     }
 
   } catch (e) {
-    body.innerHTML = `<p class="muted">Erreur : ${escapeHtml(e.message)}</p>`;
+    body.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message)}</p>`;
   }
 };
 
@@ -2913,7 +2913,7 @@ const _lll = $("loadLotsListBtn");
 if (_lll) _lll.onclick = async () => {
   const box = $("lotsList");
   if (!box) return;
-  box.innerHTML = "<p style='color:var(--text-tertiary)'>جارٍ التحميل...</p>";
+  box.innerHTML = "<p style='color:var(--text-tertiary)'>" + tr("جارٍ التحميل...") + "</p>";
   let data = null, error = null;
   try {
     const res = await sb.rpc("admin_list_lots");
@@ -2921,7 +2921,7 @@ if (_lll) _lll.onclick = async () => {
   } catch (e) { error = e; }
 
   if (error) { box.innerHTML = "<p class='danger'>تعذّر التحميل: " + escapeHtml(error.message || error) + "</p>"; return; }
-  if (!data || !data.length) { box.innerHTML = "<p style='color:var(--text-tertiary)'>لا توجد لوتات.</p>"; return; }
+  if (!data || !data.length) { box.innerHTML = "<p style='color:var(--text-tertiary)'>" + tr("لا توجد لوتات.") + "</p>"; return; }
 
   box.innerHTML = data.map(r => `
     <div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--border);border-radius:10px;">
@@ -2954,10 +2954,10 @@ if (_acb) _acb.onclick = async () => {
   const statusEl = document.querySelector('input[name="add_status"]:checked');
   const status = statusEl ? statusEl.value : "UNUSED";
   const box = $("addCodesResult");
-  if (!lot) { box.className = "result danger"; box.innerHTML = "<p>أدخل رقم اللوت</p>"; box.classList.remove("hidden"); return; }
-  if (!qty || qty < 1) { box.className = "result danger"; box.innerHTML = "<p>أدخل عدداً صحيحاً أكبر من صفر</p>"; box.classList.remove("hidden"); return; }
+  if (!lot) { box.className = "result danger"; box.innerHTML = "<p>" + tr("أدخل رقم اللوت") + "</p>"; box.classList.remove("hidden"); return; }
+  if (!qty || qty < 1) { box.className = "result danger"; box.innerHTML = "<p>" + tr("أدخل عدداً صحيحاً أكبر من صفر") + "</p>"; box.classList.remove("hidden"); return; }
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { box.className = "result danger"; box.innerHTML = "<p>سجّل الدخول كأدمن أولاً</p>"; box.classList.remove("hidden"); return; }
+  if (!session) { box.className = "result danger"; box.innerHTML = "<p>" + tr("سجّل الدخول كأدمن أولاً") + "</p>"; box.classList.remove("hidden"); return; }
   _acb.disabled = true; _acb.textContent = "جارٍ الإضافة...";
   try {
     const res = await fetch("/api/batch-manager?action=add-codes", {
@@ -2972,11 +2972,11 @@ if (_acb) _acb.onclick = async () => {
       if (typeof loadStats === "function") loadStats();
     } else {
       box.className = "result danger";
-      box.innerHTML = "<h2>⚠️ خطأ</h2><p>" + escapeHtml(data.message || "خطأ غير معروف") + "</p>";
+      box.innerHTML = "<h2>⚠️ " + tr("خطأ") + "</h2><p>" + escapeHtml(data.message || "خطأ غير معروف") + "</p>";
     }
     box.classList.remove("hidden");
   } catch (e) {
-    box.className = "result danger"; box.innerHTML = "<p>تعذّر الاتصال بالخادم</p>"; box.classList.remove("hidden");
+    box.className = "result danger"; box.innerHTML = "<p>" + tr("تعذّر الاتصال بالخادم") + "</p>"; box.classList.remove("hidden");
   } finally {
     _acb.disabled = false; _acb.textContent = "➕ إضافة الأكواد";
   }
