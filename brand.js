@@ -530,9 +530,14 @@ async function loadAccount() {
     if (w) $("accWhats").textContent = w;
     $("accWebRow").style.display = web ? "" : "none";
     if (web) $("accWeb").textContent = web;
-    // كلمة المرور: هل يملك الحساب كلمة مرور أصلاً (provider email)؟
-    const identities = (session.user && session.user.identities) || [];
-    hasPassword = identities.some((i) => i.provider === "email");
+    // كلمة المرور: هل يملك الحساب كلمة مرور أصلاً؟ (فحص خادمي — يبقى صحيحاً بعد إعادة التحميل)
+    try {
+      const pw = await api("brand-has-password");
+      hasPassword = !!pw.has_password;
+    } catch (e) {
+      const identities = (session.user && session.user.identities) || [];
+      hasPassword = identities.some((i) => i.provider === "email");
+    }
     $("pwOldRow").style.display = hasPassword ? "" : "none";
     $("pwNote").textContent = hasPassword ? tr("pw_change_note") : tr("pw_google_note");
   } catch (e) { /* ignore */ }

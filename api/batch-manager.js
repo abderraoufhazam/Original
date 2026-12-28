@@ -78,6 +78,7 @@ if (action === 'brand-overview') return handleBrandOverview(req, res);
 if (action === 'brand-verifications') return handleBrandVerifications(req, res);
 if (action === 'brand-reports') return handleBrandReports(req, res);
 if (action === 'brand-set-password') return handleBrandSetPassword(req, res);
+if (action === 'brand-has-password') return handleBrandHasPassword(req, res);
 if (action === 'archive-report') return handleArchiveReport(req, res);
 if (action === 'risk-review') return handleRecordRiskReview(req, res);
 if (action === 'audit-log') return handleAdminAuditLog(req, res);
@@ -1552,13 +1553,18 @@ async function handleBrandSetPassword(req, res) {
         headers: { 'Content-Type': 'application/json', 'apikey': ANON },
         body: JSON.stringify({ email, password: oldPw })
       });
-      if (!tok.ok) return res.status(400).json({ status: 'ERROR', message: 'WRONG_PASSWORD' });
+    if (!tok.ok) return res.status(400).json({ status: 'ERROR', message: 'WRONG_PASSWORD' });
     }
-    // تحديث كلمة المرور عبر API الإدارة (يتجاوز اشتراط إعادة المصادقة لحسابات Google)
+    // تحديث كلمة المرور + وضع علامة "يملك كلمة سر" في metadata (تبقى بعد إعادة التحميل)
+    let mergedMeta = { has_password: true };
+    try {
+      const au = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+      if (au.ok) { const a = await au.json(); mergedMeta = Object.assign({}, a.user_metadata || {}, { has_password: true }); }
+    } catch (e) { /* ignore */ }
     const upd = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` },
-      body: JSON.stringify({ password: newPw })
+      body: JSON.stringify({ password: newPw, user_metadata: mergedMeta })
     });
     if (!upd.ok) {
       const errText = await upd.text();
@@ -1568,6 +1574,36 @@ async function handleBrandSetPassword(req, res) {
     return res.status(200).json({ status: 'OK' });
   } catch (e) {
     console.error('handleBrandSetPassword error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+async function handleBrandHasPassword(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const body = req.body || {};
+    const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    let userId = '';
+    try {
+      const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
+      if (u.ok) { const ud = await u.json(); userId = String(ud.id || ''); }
+    } catch (e) { /* ignore */ }
+    if (!userId) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    let has_password = false;
+    try {
+      const au = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+      if (au.ok) {
+        const a = await au.json();
+        const identities = a.identities || [];
+        const meta = a.user_metadata || {};
+        has_password = identities.some((i) => i && i.provider === 'email') || meta.has_password === true;
+      }
+    } catch (e) { /* ignore */ }
+    return res.status(200).json({ status: 'OK', has_password: has_password });
+  } catch (e) {
+    console.error('handleBrandHasPassword error:', e);
     return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
   }
 }
