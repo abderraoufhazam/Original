@@ -61,7 +61,7 @@
         <div class="nav-group-label" data-i18n>نظرة عامة</div>
         <button class="nav-item active" data-panel="dashboard"><span class="nav-icon">📊</span><span data-i18n>نظرة عامة</span></button>
         <button class="nav-item" data-panel="risk"><span class="nav-icon">🛡️</span><span data-i18n>Risk Dashboard</span></button>
-        <a href="/brand-map" class="nav-item"><span class="nav-icon">🗺️</span><span data-i18n>خريطة الجزائر</span></a>
+        <button class="nav-item" data-panel="map"><span class="nav-icon">🗺️</span><span data-i18n>خريطة الجزائر</span></button>
       </div>
       <div class="nav-group">
         <div class="nav-group-label" data-i18n>الأكواد والدفعات</div>
@@ -671,6 +671,17 @@
           <p class="panel-sub" data-i18n>Authentification à deux facteurs (TOTP) pour le compte administrateur.</p>
         </div>
         <div id="mfaContent"><p class="muted" data-i18n>Chargement...</p></div>
+      </section>
+
+      <!-- MAP -->
+      <section class="panel" id="panel-map">
+        <div class="panel-header">
+          <h1 class="panel-title"><span class="panel-title-icon">🗺️</span><span data-i18n>خريطة الجزائر</span></h1>
+          <p class="panel-sub" data-i18n>خريطة التحققات والبلاغات حسب الولاية.</p>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--card);">
+          <iframe id="brandMapFrame" data-src="/brand-map?embed=1" title="خريطة الجزائر" style="width:100%;height:min(80vh,780px);border:0;display:block;"></iframe>
+        </div>
       </section>
 
       <!-- SETTINGS -->

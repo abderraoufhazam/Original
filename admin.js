@@ -105,7 +105,8 @@ log: "السجل",
   fakes: "التقليد",
   faq: "الأسئلة",
   delete: "حذف",
-  settings: "الطباعة"
+  settings: "الطباعة",
+  map: "خريطة الجزائر"
 };
 
 function showPanel(name) {
@@ -140,6 +141,7 @@ if (name === "fakes") loadFakes();
   if (name === "debts") loadDebts();
   if (name === "inventory") loadInventory();
   if (name === "unassigned") loadUnassignedReports();
+  if (name === "map") { const _mf = $("brandMapFrame"); if (_mf && _mf.getAttribute("data-src") && !_mf.getAttribute("src")) _mf.setAttribute("src", _mf.getAttribute("data-src")); }
 }
 
 // S5-02: قسم "بلاغات غير موجهة" — بلاغات تقليد لا تطابق علامة مسجّلة (قراءة فقط)
