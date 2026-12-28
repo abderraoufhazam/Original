@@ -7,6 +7,7 @@ const EMAILJS_SERVICE_ID = "service_jzvkogk";
 const EMAILJS_TEMPLATE_ID = "template_0yy00zs";
 
 const $ = id => document.getElementById(id);
+window.tr = window.tr || function (s) { return s; };
 
 let lastCodes = [];
 let lastLogo = "";
@@ -139,6 +140,43 @@ if (name === "fakes") loadFakes();
   if (name === "debts") loadDebts();
   if (name === "inventory") loadInventory();
   if (name === "unassigned") loadUnassignedReports();
+}
+
+// S5-02: قسم "بلاغات غير موجهة" — بلاغات تقليد لا تطابق علامة مسجّلة (قراءة فقط)
+async function loadUnassignedReports() {
+  const container = $("unassignedList");
+  const badge = $("unassignedBadge");
+  if (!container) return;
+  container.innerHTML = `<p class="muted">${tr("Chargement...")}</p>`;
+  try {
+    const { data: reports, error } = await sb.from("fake_reports_safe").select("*").order("created_at", { ascending: false }).limit(300);
+    if (error) throw error;
+    const { data: brandRows } = await sb.from("brands").select("brand_name");
+    const known = new Set((brandRows || []).map(b => String(b.brand_name || "").trim().toLowerCase()));
+    const unassigned = (reports || []).filter(r => {
+      const b = String(r.product_brand || "").trim().toLowerCase();
+      return !b || !known.has(b);
+    });
+    if (badge) { badge.textContent = String(unassigned.length); badge.style.display = unassigned.length > 0 ? "inline-block" : "none"; }
+    if (!unassigned.length) { container.innerHTML = `<p class="muted">${tr("Aucun signalement.")}</p>`; return; }
+    container.innerHTML = unassigned.map(r => {
+      const st = r.status === "NEW" ? '<span class="pill" style="background:var(--danger-soft);color:var(--danger)">NEW</span>' : '<span class="pill">' + escapeHtml(r.status || "") + '</span>';
+      return `<div class="card" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;color:var(--text);">${escapeHtml(r.product_brand || "—")}</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(r.product_name || "")}</div>
+            <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;">${escapeHtml(r.wilaya || "—")} · ${escapeHtml(r.created_at || "")}</div>
+          </div>
+          <div>${st}</div>
+        </div>
+        ${r.comment ? `<p class="muted" style="margin:8px 0 0;font-size:12.5px;">${escapeHtml(r.comment)}</p>` : ""}
+        ${r.product_image ? `<img src="${escapeHtml(r.product_image)}" alt="" style="margin-top:8px;max-width:120px;border-radius:8px;display:block;" onerror="this.style.display='none'">` : ""}
+      </div>`;
+    }).join("");
+  } catch (e) {
+    container.innerHTML = `<p class="muted">${tr("Erreur :")} ${escapeHtml(e.message)}</p>`;
+  }
 }
 
 document.querySelectorAll('.sidebar-nav button[data-panel]').forEach(btn => {
