@@ -624,9 +624,9 @@ c.innerHTML = `<div class="stats-grid" style="margin-bottom:14px;">${cards}</div
       <p style="font-size:13px;">Vérifications liées: <b>${escapeHtml(String(d.hashed_verification_logs ?? 0))}</b> · Codes répétés: <b>${escapeHtml(String(d.repeat_verification_codes ?? 0))}</b> · Codes avec rapport lié: <b>${escapeHtml(String(d.linked_report_codes ?? 0))}</b></p>
       <p class="muted" style="font-size:12px;">${escapeHtml(d.historical_note || "")} (${escapeHtml(String(d.historical_unlinked_logs ?? 0))} journaux historiques non liés)</p>
       <h3 style="font-size:15px;margin:18px 0 10px;">Cas à revoir (${escapeHtml(String((d.top_risky || []).length))})</h3>
-${rows || `<p class="muted">Aucun indicateur.</p>`}
+${rows || `<p class="muted">${tr("Aucun indicateur.")}</p>`}
 <h3 style="font-size:15px;margin:18px 0 10px;">Revue humaine (décision tracée)</h3>
-${reviewForms || `<p class="muted">Aucun cas à revoir.</p>`}`;
+${reviewForms || `<p class="muted">${tr("Aucun cas à revoir.")}</p>`}`;
   } catch (e) { c.innerHTML = `<p class="muted">${tr("Erreur : ")}${escapeHtml(e.message || "Analyse indisponible")}</p>`; }
 }
 
@@ -720,7 +720,7 @@ async function loadMfaPanel() {
       <button onclick="mfaUnenroll('${escapeHtml(f.id)}')" class="btn btn-ghost" style="font-size:12px;padding:6px 10px;">Désactiver</button>
     </div>`).join("");
     c.innerHTML = `<h3 style="font-size:16px;margin-bottom:10px;">Authentification à deux facteurs (TOTP)</h3>
-      ${active.length ? rows : `<p class="muted">Aucun facteur TOTP actif.</p>`}
+      ${active.length ? rows : `<p class="muted">${tr("Aucun facteur TOTP actif.")}</p>`}
       <div id="mfaEnrollArea" style="margin-top:14px;"></div>
       ${active.length ? '' : `<button onclick="mfaStartEnroll()" class="btn btn-primary" style="margin-top:10px;">Activer MFA</button>`}
       ${active.length ? `<div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
@@ -818,7 +818,7 @@ function showMfaChallenge(session) {
   if (!box) { box = document.createElement("div"); box.id = "mfaChallengeOverlay"; box.style = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:9999;padding:16px;"; document.body.appendChild(box); }
   box.innerHTML = `<div style="background:var(--bg,#fff);padding:24px;border-radius:16px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);">
     <h2 style="margin:0 0 8px;">Vérification en deux étapes</h2>
-    <p class="muted" style="font-size:13px;margin:0 0 14px;">Entrez le code à 6 chiffres de votre application d'authentification.</p>
+    <p class="muted" style="font-size:13px;margin:0 0 14px;">${tr("Entrez le code à 6 chiffres de votre application d'authentification.")}</p>
     <input id="mfaChallengeCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:20px;text-align:center;letter-spacing:5px;border-radius:10px;border:1px solid var(--border,#ccc);">
     <div id="mfaChallengeError" style="font-size:12px;color:#e5484d;min-height:18px;margin:8px 0 0;"></div>
     <div style="display:flex;gap:8px;margin-top:12px;">
@@ -1119,7 +1119,7 @@ async function loadCharts() {
       if (labels.length === 0) {
         const parent = ctx.parentElement;
         if (parent && !parent.querySelector(".empty-msg")) {
-          parent.innerHTML = `<p class="muted empty-msg" style="text-align:center;padding:40px 0">Aucune donnée.</p>`;
+          parent.innerHTML = `<p class="muted empty-msg" style="text-align:center;padding:40px 0">${tr("Aucune donnée.")}</p>`;
         }
         return;
       }
@@ -1203,7 +1203,7 @@ async function loadAdvancedSearch() {
     }
 
     advSearchData = json.rows || [];
-    if (advSearchData.length === 0) { resultsBox.innerHTML = `<p class="muted" style="text-align:center;padding:40px 0">Aucun résultat.</p>`; return; }
+    if (advSearchData.length === 0) { resultsBox.innerHTML = `<p class="muted" style="text-align:center;padding:40px 0">${tr("Aucun résultat.")}</p>`; return; }
 
     const counts = { PENDING: 0, UNUSED: 0, USED: 0, DISABLED: 0, EXPIRED: 0 };
     advSearchData.forEach(r => { if (counts[r.secret_status] !== undefined) counts[r.secret_status]++; });
@@ -1277,7 +1277,7 @@ async function loadOrders() {
         <div class="stat-card"><div class="stat-value" style="color:var(--danger);font-size:16px">${formatMoney(unpaid)}</div><div class="stat-label">⚠️ IMPAYÉ</div></div>`;
     }
 
-    if (orders.length === 0) { container.innerHTML = `<p class="muted" style="text-align:center;padding:40px 0">Aucune commande.</p>`; return; }
+    if (orders.length === 0) { container.innerHTML = `<p class="muted" style="text-align:center;padding:40px 0">${tr("Aucune commande.")}</p>`; return; }
 
     let html = "";
     orders.forEach(o => {
@@ -1355,7 +1355,7 @@ async function loadDebts() {
     else if (sortBy === "amount") filtered.sort((a, b) => parseFloat(b.total_due || 0) - parseFloat(a.total_due || 0));
     else if (sortBy === "invoices") filtered.sort((a, b) => (b.invoices_count || 0) - (a.invoices_count || 0));
 
-    if (filtered.length === 0) { container.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--success);font-size:14px;font-weight:800">✅ Aucune dette</div>`; return; }
+    if (filtered.length === 0) { container.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--success);font-size:14px;font-weight:800">✅ ${tr("Aucune dette")}</div>`; return; }
 
     let html = "";
     filtered.forEach(d => {
@@ -1471,7 +1471,7 @@ async function loadInventory() {
     if (badge) { if (isAlert) { badge.textContent = "!"; badge.style.display = "inline-block"; } else badge.style.display = "none"; }
 
     const movements = data.recent_movements || [];
-    if (movements.length === 0) { container.innerHTML = `<p class="muted" style="text-align:center;padding:30px 0">Aucun mouvement.</p>`; return; }
+    if (movements.length === 0) { container.innerHTML = `<p class="muted" style="text-align:center;padding:30px 0">${tr("Aucun mouvement.")}</p>`; return; }
 
     let html = "";
     movements.forEach(m => {
@@ -1809,7 +1809,7 @@ if (_sBtn) _sBtn.onclick = async () => {
 
   // S4-1: server-side lookup by SHA-256 hash; no plaintext read or full code return.
   const token = await getAdminToken();
-  if (!token) { res.className = "result danger"; res.innerHTML = `<h2>Connectez-vous.</h2>`; return; }
+  if (!token) { res.className = "result danger"; res.innerHTML = `<h2>${tr("Connectez-vous.")}</h2>`; return; }
   let data = null, error = null;
   try {
     const resp = await fetch("/api/batch-manager?action=admin-lookup", {
@@ -1849,12 +1849,12 @@ if (_llb) _llb.onclick = async () => {
 
   if (!lot) {
     info.className = "result danger";
-    info.innerHTML = `<p>Entrez un lot.</p>`;
+    info.innerHTML = `<p>${tr("Entrez un lot.")}</p>`;
     return;
   }
 
   info.className = "result";
-  info.innerHTML = `<p>Chargement...</p>`;
+  info.innerHTML = `<p>${tr("Chargement...")}</p>`;
 
   // Supabase يقصّ كل طلب عند 1000 صف — نقرأ اللوت كاملاً على صفحات
   const PAGE = 1000;
@@ -2320,7 +2320,7 @@ if (_pdb) _pdb.onclick = async () => {
   const preview = $("deletePreview");
   const confirmBox = $("deleteConfirmBox");
   pendingDeleteLot = null;
-  if (!lot) { if (preview) { preview.className = "result danger"; preview.innerHTML = `<p>Entrez un lot.</p>`; } return; }
+  if (!lot) { if (preview) { preview.className = "result danger"; preview.innerHTML = `<p>${tr("Entrez un lot.")}</p>`; } return; }
 
   const { data, error } = await sb.from("qr_codes").select("secret_status").eq("lot", lot);
   if (error || !data || data.length === 0) {
@@ -2412,7 +2412,7 @@ function renderOrderItems() {
   if (!container) return;
 
   if (currentOrderItems.length === 0) {
-    container.innerHTML = `<p class="muted" style="font-size:12px;text-align:center;padding:14px 0">Aucun lot.</p>`;
+    container.innerHTML = `<p class="muted" style="font-size:12px;text-align:center;padding:14px 0">${tr("Aucun lot.")}</p>`;
     return;
   }
 
@@ -2582,7 +2582,7 @@ if (_cob) _cob.onclick = async () => {
     } else {
       if (errBox) { errBox.innerHTML = `<p style='margin:0'>${escapeHtml(data.message || "Erreur")}</p>`; errBox.classList.remove("hidden"); }
     }
-  } catch (e) { if (errBox) { errBox.innerHTML = "<p style='margin:0'>Erreur réseau</p>"; errBox.classList.remove("hidden"); } }
+  } catch (e) { if (errBox) { errBox.innerHTML = "<p style='margin:0'>" + tr("Erreur réseau") + "</p>"; errBox.classList.remove("hidden"); } }
   finally { _cob.disabled = false; _cob.textContent = "✓ Créer la commande"; }
 };
 
@@ -2599,7 +2599,7 @@ window.openOrderDetails = async function(orderId) {
   if (!modal) return;
 
   modal.classList.remove("hidden");
-  body.innerHTML = `<p class="muted" style="text-align:center;padding:30px 0">Chargement...</p>`;
+  body.innerHTML = `<p class="muted" style="text-align:center;padding:30px 0">${tr("Chargement...")}</p>`;
   footer.innerHTML = "";
 
   try {
@@ -2711,7 +2711,7 @@ window.openBrandDetails = async function(brandName) {
   if (!modal) return;
 
   modal.classList.remove("hidden");
-  body.innerHTML = `<p class="muted" style="text-align:center;padding:30px 0">Chargement...</p>`;
+  body.innerHTML = `<p class="muted" style="text-align:center;padding:30px 0">${tr("Chargement...")}</p>`;
   footer.innerHTML = "";
   title.textContent = `🏢 ${brandName}`;
 
@@ -2736,7 +2736,7 @@ window.openBrandDetails = async function(brandName) {
     const tier = brand.tier || "REGULAR";
 
     let ordersHtml = "";
-    if (orders.length === 0) ordersHtml = `<p style="text-align:center;padding:16px 0;color:var(--text-secondary);font-size:12px">Aucune commande</p>`;
+    if (orders.length === 0) ordersHtml = `<p style="text-align:center;padding:16px 0;color:var(--text-secondary);font-size:12px">${tr("Aucune commande")}</p>`;
     else {
       orders.slice(0, 5).forEach(o => {
         const date = o.created_at ? new Date(o.created_at).toLocaleDateString("fr-FR") : "—";
