@@ -1546,21 +1546,35 @@ async function handleBrandSetPassword(req, res) {
       if (u.ok) { const ud = await u.json(); userId = String(ud.id || ''); email = String(ud.email || ''); }
     } catch (e) { /* ignore */ }
     if (!userId) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
-    // إن زُوّدت كلمة المرور القديمة: تحقق منها أولاً عبر منح كلمة المرور
+
+    // 🔒 الحماية: نحدد خادمياً هل يملك المستخدم كلمة سر (لا نثق بالواجهة)
+    let hasPassword = false;
+    let existingMeta = {};
+    try {
+      const au = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+      if (au.ok) {
+        const a = await au.json();
+        existingMeta = a.user_metadata || {};
+        const identities = a.identities || [];
+        hasPassword = identities.some((i) => i && i.provider === 'email') || existingMeta.has_password === true;
+      }
+    } catch (e) { /* ignore */ }
+
+    // يملك كلمة سر => كلمة المرور الحالية إلزامية
+    if (hasPassword && !oldPw) return res.status(400).json({ status: 'ERROR', message: 'OLD_REQUIRED' });
+    // لا يسمح بتعيين نفس الكلمة القديمة
+    if (oldPw && newPw === oldPw) return res.status(400).json({ status: 'ERROR', message: 'SAME_PASSWORD' });
+    // التحقق من كلمة المرور الحالية إن زُوّدت
     if (oldPw) {
       const tok = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'apikey': ANON },
         body: JSON.stringify({ email, password: oldPw })
       });
-    if (!tok.ok) return res.status(400).json({ status: 'ERROR', message: 'WRONG_PASSWORD' });
+      if (!tok.ok) return res.status(400).json({ status: 'ERROR', message: 'WRONG_PASSWORD' });
     }
     // تحديث كلمة المرور + وضع علامة "يملك كلمة سر" في metadata (تبقى بعد إعادة التحميل)
-    let mergedMeta = { has_password: true };
-    try {
-      const au = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
-      if (au.ok) { const a = await au.json(); mergedMeta = Object.assign({}, a.user_metadata || {}, { has_password: true }); }
-    } catch (e) { /* ignore */ }
+    const mergedMeta = Object.assign({}, existingMeta, { has_password: true });
     const upd = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` },
