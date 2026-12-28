@@ -64,6 +64,7 @@ const I18N = {
     pw_mismatch: "كلمتا المرور غير متطابقتين.",
     pw_old_wrong: "كلمة المرور الحالية غير صحيحة.",
     pw_old_required: "أدخل كلمة المرور الحالية.",
+    pw_same_password: "كلمة المرور الجديدة يجب أن تختلف عن الحالية.",
     pw_ok: "تم حفظ كلمة المرور بنجاح — يمكنك الآن الدخول بالبريد أو باسم العلامة التجارية وكلمة السر."
   },
   fr: {
@@ -109,6 +110,7 @@ const I18N = {
     pw_mismatch: "Les deux mots de passe ne correspondent pas.",
     pw_old_wrong: "Le mot de passe actuel est incorrect.",
     pw_old_required: "Saisissez le mot de passe actuel.",
+    pw_same_password: "Le nouveau mot de passe doit être différent de l'actuel.",
     pw_ok: "Mot de passe enregistré — vous pouvez désormais vous connecter par e-mail ou par nom de marque + mot de passe."
   },
   en: {
@@ -154,6 +156,7 @@ const I18N = {
     pw_mismatch: "The two passwords do not match.",
     pw_old_wrong: "The current password is incorrect.",
     pw_old_required: "Enter the current password.",
+    pw_same_password: "The new password must be different from the current one.",
     pw_ok: "Password saved — you can now sign in with email or with brand name + password."
   }
 };
@@ -574,6 +577,8 @@ async function submitPassword() {
     const d = await res.json().catch(() => ({}));
     if (!res.ok || d.status !== "OK") {
       if (d.message === "WRONG_PASSWORD") { showPwMsg(tr("pw_old_wrong"), true); return; }
+      if (d.message === "OLD_REQUIRED") { showPwMsg(tr("pw_old_required"), true); return; }
+      if (d.message === "SAME_PASSWORD") { showPwMsg(tr("pw_same_password"), true); return; }
       showPwMsg(d.message === "TOO_SHORT" ? tr("pw_minlen") : (d.message || tr("rename_err")), true);
       return;
     }
