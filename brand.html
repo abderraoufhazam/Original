@@ -270,6 +270,24 @@
           <button class="btn btn-primary" id="renameBrandBtn" data-i18n="acc_rename">✏️ تغيير اسم العلامة</button>
         </div>
       </div>
+
+      <div class="chart-card" style="max-width:640px;margin-top:16px">
+        <div class="chart-title"><span>🔒 <span data-i18n="acc_password">كلمة المرور</span></span></div>
+        <p class="muted" id="pwNote" style="margin-bottom:12px"></p>
+        <div id="pwOldRow" style="margin-bottom:10px">
+          <input class="input" type="password" id="pwOld" style="width:100%" data-i18n-ph="pw_old_ph" placeholder="كلمة المرور الحالية">
+        </div>
+        <div style="margin-bottom:10px">
+          <input class="input" type="password" id="pwNew" style="width:100%" data-i18n-ph="pw_new_ph" placeholder="كلمة المرور الجديدة">
+        </div>
+        <div style="margin-bottom:12px">
+          <input class="input" type="password" id="pwNew2" style="width:100%" data-i18n-ph="pw_confirm_ph" placeholder="تأكيد كلمة المرور الجديدة">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="pwSubmit" data-i18n="pw_submit">حفظ كلمة المرور</button>
+        </div>
+        <div id="pwMsg" class="muted hidden" style="margin-top:10px"></div>
+      </div>
     </section>
   </main>
 </div>

@@ -53,6 +53,17 @@ const I18N = {
     risk_high: "عالية", risk_medium: "متوسطة", risk_low: "منخفضة", risk_repeat: "رموز تحققت أكثر من مرة", risk_linked: "رموز مرتبطة ببلاغات",
     risk_note: "مؤشرات إرشادية تتطلب مراجعة بشرية — ليست دليلاً على التقليد ولا اتهاماً.",
     rename_ok: "تم تغيير اسم العلامة بنجاح", rename_err: "خطأ", rename_empty: "اكتب الاسم الجديد"
+    ,
+    acc_password: "كلمة المرور",
+    pw_old_ph: "كلمة المرور الحالية", pw_new_ph: "كلمة المرور الجديدة", pw_confirm_ph: "تأكيد كلمة المرور الجديدة",
+    pw_submit: "حفظ كلمة المرور",
+    pw_google_note: "أنشأت حسابك عبر Google — ضع كلمة مرور جديدة لتتمكن من الدخول بالبريد أو باسم العلامة التجارية.",
+    pw_change_note: "لتغيير كلمة المرور أدخل كلمة المرور الحالية ثم الجديدة مرتين.",
+    pw_minlen: "كلمة المرور يجب أن تكون 8 أحرف على الأقل.",
+    pw_mismatch: "كلمتا المرور غير متطابقتين.",
+    pw_old_wrong: "كلمة المرور الحالية غير صحيحة.",
+    pw_old_required: "أدخل كلمة المرور الحالية.",
+    pw_ok: "تم حفظ كلمة المرور بنجاح — يمكنك الآن الدخول بالبريد أو باسم العلامة التجارية وكلمة السر."
   },
   fr: {
     loading: "Chargement…", hello: "Bonjour", hero_sub: "Performances de votre marque en temps réel — vérifications et signalements",
@@ -86,6 +97,17 @@ const I18N = {
     risk_high: "Élevé", risk_medium: "Moyen", risk_low: "Faible", risk_repeat: "Codes revérifiés", risk_linked: "Codes liés à des signalements",
     risk_note: "Indicateurs heuristiques nécessitant une revue humaine — pas une preuve ni une accusation.",
     rename_ok: "Nom de la marque mis à jour", rename_err: "Erreur", rename_empty: "Saisissez le nouveau nom"
+    ,
+    acc_password: "Mot de passe",
+    pw_old_ph: "Mot de passe actuel", pw_new_ph: "Nouveau mot de passe", pw_confirm_ph: "Confirmer le nouveau mot de passe",
+    pw_submit: "Enregistrer le mot de passe",
+    pw_google_note: "Votre compte a été créé via Google — définissez un nouveau mot de passe pour vous connecter par e-mail ou par nom de marque.",
+    pw_change_note: "Pour changer le mot de passe, saisissez l'actuel puis le nouveau deux fois.",
+    pw_minlen: "Le mot de passe doit contenir au moins 8 caractères.",
+    pw_mismatch: "Les deux mots de passe ne correspondent pas.",
+    pw_old_wrong: "Le mot de passe actuel est incorrect.",
+    pw_old_required: "Saisissez le mot de passe actuel.",
+    pw_ok: "Mot de passe enregistré — vous pouvez désormais vous connecter par e-mail ou par nom de marque + mot de passe."
   },
   en: {
     loading: "Loading…", hello: "Hello", hero_sub: "Your brand performance in real time — verifications and counterfeit reports",
@@ -119,6 +141,17 @@ const I18N = {
     risk_high: "High", risk_medium: "Medium", risk_low: "Low", risk_repeat: "Re-verified codes", risk_linked: "Codes linked to reports",
     risk_note: "Heuristic indicators requiring human review — not proof and not an accusation.",
     rename_ok: "Brand name updated", rename_err: "Error", rename_empty: "Enter the new name"
+    ,
+    acc_password: "Password",
+    pw_old_ph: "Current password", pw_new_ph: "New password", pw_confirm_ph: "Confirm new password",
+    pw_submit: "Save password",
+    pw_google_note: "Your account was created with Google — set a new password to sign in with email or with your brand name.",
+    pw_change_note: "To change the password, enter the current one, then the new one twice.",
+    pw_minlen: "Password must be at least 8 characters.",
+    pw_mismatch: "The two passwords do not match.",
+    pw_old_wrong: "The current password is incorrect.",
+    pw_old_required: "Enter the current password.",
+    pw_ok: "Password saved — you can now sign in with email or with brand name + password."
   }
 };
 let LANG = (localStorage.getItem("lang") || "ar").slice(0, 2);
@@ -502,7 +535,51 @@ async function loadAccount() {
     if (w) $("accWhats").textContent = w;
     $("accWebRow").style.display = web ? "" : "none";
     if (web) $("accWeb").textContent = web;
+    // كلمة المرور: هل يملك الحساب كلمة مرور أصلاً (provider email)؟
+    const identities = (session.user && session.user.identities) || [];
+    hasPassword = identities.some((i) => i.provider === "email");
+    $("pwOldRow").style.display = hasPassword ? "" : "none";
+    $("pwNote").textContent = hasPassword ? tr("pw_change_note") : tr("pw_google_note");
   } catch (e) { /* ignore */ }
+}
+let hasPassword = false;
+function showPwMsg(msg, isErr) {
+  const m = $("pwMsg");
+  if (!m) return;
+  m.classList.remove("hidden");
+  m.textContent = msg;
+  m.style.color = isErr ? "#EF4444" : "#00B887";
+}
+async function submitPassword() {
+  const m = $("pwMsg"); if (m) m.classList.add("hidden");
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { showPwMsg(tr("rename_err"), true); return; }
+  const newPw = $("pwNew").value;
+  const newPw2 = $("pwNew2").value;
+  if (newPw.length < 8) { showPwMsg(tr("pw_minlen"), true); return; }
+  if (newPw !== newPw2) { showPwMsg(tr("pw_mismatch"), true); return; }
+  // تحقق من كلمة المرور الحالية (إن وُجدت) — دون إلغاء الجلسة الحالية
+  if (hasPassword) {
+    const old = $("pwOld").value;
+    if (!old) { showPwMsg(tr("pw_old_required"), true); return; }
+    const { error: checkErr } = await sb.auth.signInWithPassword({ email: session.user.email, password: old });
+    if (checkErr) { showPwMsg(tr("pw_old_wrong"), true); return; }
+  }
+  $("pwSubmit").disabled = true;
+  try {
+    const { error } = await sb.auth.updateUser({ password: newPw });
+    if (error) { showPwMsg(error.message || tr("rename_err"), true); return; }
+    hasPassword = true;
+    $("pwOldRow").style.display = "";
+    $("pwNote").textContent = tr("pw_change_note");
+    $("pwOld").value = ""; $("pwNew").value = ""; $("pwNew2").value = "";
+    showPwMsg(tr("pw_ok"), false);
+    toast("✅ " + tr("pw_ok"), "success");
+  } catch (e) {
+    showPwMsg(tr("rename_err"), true);
+  } finally {
+    $("pwSubmit").disabled = false;
+  }
 }
 async function submitRename() {
   const newName = $("renameBrandInput").value.trim();
@@ -627,6 +704,7 @@ $("closeRenameModal").addEventListener("click", () => $("renameModal").classList
 $("cancelRenameBtn").addEventListener("click", () => $("renameModal").classList.add("hidden"));
 $("renameBrandBtn").addEventListener("click", () => { $("renameModal").classList.remove("hidden"); $("renameBrandInput").value = ""; $("renameBrandMsg").classList.add("hidden"); });
 $("confirmRenameBtn").addEventListener("click", submitRename);
+$("pwSubmit").addEventListener("click", submitPassword);
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => { const m = $(b.getAttribute("data-close")); if (m) m.classList.add("hidden"); }));
 document.querySelectorAll(".modal-overlay").forEach(m => m.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); }));
 
