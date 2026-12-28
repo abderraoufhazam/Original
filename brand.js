@@ -25,6 +25,7 @@ const I18N = {
     loading: "جارٍ التحميل…", hello: "مرحباً", hero_sub: "أداء علامتك التجارية في الوقت الفعلي — التحققات وبلاغات التقليد",
     account_active: "حساب نشط",
     nav_overview: "نظرة عامة", nav_verifications: "عمليات التحقق", nav_reports: "بلاغات التقليد", nav_account: "الحساب",
+    nav_lots: "دفعاتي", nav_orders: "طلباتي", nav_map: "خريطة منتجاتي",
     stat_total_verif: "إجمالي التحققات", stat_total_verif_sub: "كل عمليات التحقق",
     stat_original: "أصلية", stat_original_sub: "ORIGINAL", stat_used: "مستعملة", stat_used_sub: "USED",
     stat_reports: "بلاغات التقليد", stat_reports_sub: "إجمالي البلاغات",
@@ -69,6 +70,7 @@ const I18N = {
     loading: "Chargement…", hello: "Bonjour", hero_sub: "Performances de votre marque en temps réel — vérifications et signalements",
     account_active: "Compte actif",
     nav_overview: "Vue d'ensemble", nav_verifications: "Vérifications", nav_reports: "Signalements", nav_account: "Compte",
+    nav_lots: "Mes lots", nav_orders: "Mes commandes", nav_map: "Carte de mes produits",
     stat_total_verif: "Vérifications totales", stat_total_verif_sub: "Toutes les vérifications",
     stat_original: "Originales", stat_original_sub: "ORIGINAL", stat_used: "Utilisées", stat_used_sub: "USED",
     stat_reports: "Signalements", stat_reports_sub: "Total des signalements",
@@ -113,6 +115,7 @@ const I18N = {
     loading: "Loading…", hello: "Hello", hero_sub: "Your brand performance in real time — verifications and counterfeit reports",
     account_active: "Active account",
     nav_overview: "Overview", nav_verifications: "Verifications", nav_reports: "Counterfeit Reports", nav_account: "Account",
+    nav_lots: "My lots", nav_orders: "My orders", nav_map: "My products map",
     stat_total_verif: "Total Verifications", stat_total_verif_sub: "All verifications",
     stat_original: "Original", stat_original_sub: "ORIGINAL", stat_used: "Used", stat_used_sub: "USED",
     stat_reports: "Counterfeit Reports", stat_reports_sub: "Total reports",
@@ -213,6 +216,12 @@ function switchPage(page) {
   $("overlay").classList.remove("show");
   if (page === "verifications") loadVerifications();
   if (page === "reports") loadReports();
+  if (page === "lots") loadLots();
+  if (page === "orders") loadOrders();
+  if (page === "map") {
+    const frame = $("brandMapFrame");
+    if (frame && !frame.getAttribute("src")) frame.setAttribute("src", "/brand-map?embed=1");
+  }
   if (page === "account") loadAccount();
 }
 
@@ -448,20 +457,6 @@ function __go(prefix, p) {
 // ============================================================
 // الأقسام الإضافية (الحفاظ على الوظائف الحالية)
 // ============================================================
-function bindSubtabs() {
-  document.querySelectorAll("#extraTabs .subtab").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#extraTabs .subtab").forEach(b => b.classList.remove("on"));
-      btn.classList.add("on");
-      document.querySelectorAll(".subpanel").forEach(p => p.classList.remove("on"));
-      const sub = $("sub-" + btn.getAttribute("data-sub"));
-      if (sub) sub.classList.add("on");
-      if (btn.getAttribute("data-sub") === "risk") loadBrandRisk();
-      if (btn.getAttribute("data-sub") === "lots") loadLots();
-      if (btn.getAttribute("data-sub") === "orders") loadOrders();
-    });
-  });
-}
 let riskPeriod = "all";
 async function loadBrandRisk() {
   const c = $("brandRiskContent");
@@ -558,17 +553,25 @@ async function submitPassword() {
   const newPw2 = $("pwNew2").value;
   if (newPw.length < 8) { showPwMsg(tr("pw_minlen"), true); return; }
   if (newPw !== newPw2) { showPwMsg(tr("pw_mismatch"), true); return; }
-  // تحقق من كلمة المرور الحالية (إن وُجدت) — دون إلغاء الجلسة الحالية
+  let old = "";
   if (hasPassword) {
-    const old = $("pwOld").value;
+    old = $("pwOld").value;
     if (!old) { showPwMsg(tr("pw_old_required"), true); return; }
-    const { error: checkErr } = await sb.auth.signInWithPassword({ email: session.user.email, password: old });
-    if (checkErr) { showPwMsg(tr("pw_old_wrong"), true); return; }
   }
   $("pwSubmit").disabled = true;
   try {
-    const { error } = await sb.auth.updateUser({ password: newPw });
-    if (error) { showPwMsg(error.message || tr("rename_err"), true); return; }
+    // يتم التحديث من الخادم (يتجاوز اشتراط إعادة المصادقة لحسابات Google)
+    const res = await fetch("/api/batch-manager?action=brand-set-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+      body: JSON.stringify({ old_password: old || undefined, new_password: newPw })
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || d.status !== "OK") {
+      if (d.message === "WRONG_PASSWORD") { showPwMsg(tr("pw_old_wrong"), true); return; }
+      showPwMsg(d.message === "TOO_SHORT" ? tr("pw_minlen") : (d.message || tr("rename_err")), true);
+      return;
+    }
     hasPassword = true;
     $("pwOldRow").style.display = "";
     $("pwNote").textContent = tr("pw_change_note");
