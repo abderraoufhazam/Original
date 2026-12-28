@@ -45,7 +45,8 @@ export default async function handler(req, res) {
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://ordiz.online,https://www.ordiz.online,https://original-indol.vercel.app')
   .split(',').map(o => o.trim()).filter(Boolean);
 const _origin = req.headers.origin;
-if (_origin && ALLOWED_ORIGINS.includes(_origin)) {
+// S5-01: السماح بنطاقات المعاينة *.vercel.app (الوصول لا يزال محمياً بمصادقة Supabase)
+if (_origin && (ALLOWED_ORIGINS.includes(_origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(_origin))) {
   res.setHeader('Access-Control-Allow-Origin', _origin);
   res.setHeader('Vary', 'Origin');
 }
@@ -73,6 +74,9 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 if (action === 'add-codes') return handleAddCodes(req, res);
 if (action === 'risk-overview') return handleCounterfeitRiskOverview(req, res);
 if (action === 'brand-risk') return handleBrandRiskSummary(req, res);
+if (action === 'brand-overview') return handleBrandOverview(req, res);
+if (action === 'brand-verifications') return handleBrandVerifications(req, res);
+if (action === 'brand-reports') return handleBrandReports(req, res);
 if (action === 'archive-report') return handleArchiveReport(req, res);
 if (action === 'risk-review') return handleRecordRiskReview(req, res);
 if (action === 'audit-log') return handleAdminAuditLog(req, res);
@@ -1293,6 +1297,291 @@ function resolveWilayaCode(city) {
   if (m) return m[1];
   return WILAYA_NORM_TO_CODE[normW(c)] || null;
 }
+
+// ============================================================
+// S5-01: لوحة العلامة التجارية — قراءة فقط (Overview / Verifications / Reports)
+// عزل البيانات يُفرض من جهة الخادم: الرمز → userId + أسماء العلامة المرتبطة بأكوادها.
+// لا تُعاد أي أسرار (أكواد، hashes، IP، user_agent) في الاستجابات.
+// ============================================================
+async function resolveBrandContext(token) {
+  const SUPABASE_URL = process.env.SUPABASE_URL;
+  const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  let brandName = '';
+  let userId = '';
+  try {
+    const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
+    if (u.ok) {
+      const ud = await u.json();
+      brandName = String((ud.user_metadata && ud.user_metadata.brand_name) || '').trim();
+      userId = String(ud.id || '');
+    }
+  } catch (e) { /* ignore */ }
+  return resolveBrandContextFromUser(userId, brandName);
+}
+
+async function resolveBrandContextFromUser(userId, brandName) {
+  const SUPABASE_URL = process.env.SUPABASE_URL;
+  const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  brandName = String(brandName || '').trim();
+  const aliases = new Set([norm(brandName)]);
+  if (userId) {
+    try {
+      const h = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+      const bres = await fetch(`${SUPABASE_URL}/rest/v1/brands?user_id=eq.${encodeURIComponent(userId)}&select=brand_name&limit=1`, { headers: h });
+      if (bres.ok) {
+        const b = await bres.json();
+        if (b && b[0] && b[0].brand_name) aliases.add(norm(b[0].brand_name));
+      }
+      let offset = 0;
+      while (offset < 100000) {
+        const cres = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${encodeURIComponent(userId)}&select=brand&limit=1000&offset=${offset}`, { headers: h });
+        if (!cres.ok) break;
+        const cs = await cres.json();
+        if (!Array.isArray(cs) || cs.length === 0) break;
+        cs.forEach((c) => { if (c && c.brand) aliases.add(norm(c.brand)); });
+        if (cs.length < 1000) break;
+        offset += 1000;
+      }
+    } catch (e) { /* ignore */ }
+  }
+  return { userId, brandName, aliases, norm };
+}
+
+const S5_VERIFY_SAFE_COLS = 'id,result,brand,product_name,lot,city,country,created_at,user_id';
+const S5_REPORT_SAFE_COLS = 'id,wilaya,status,created_at,product_brand,product_name,product_image,comment,product_description,ai_analyzed,user_id';
+
+function s5Bucket(d, period) {
+  const dt = new Date(d);
+  if (!isNaN(dt.getTime())) {
+    if (period === '365') {
+      const start = new Date(dt.getTime());
+      const day = (dt.getDay() + 6) % 7;
+      start.setDate(start.getDate() - day);
+      return start.toISOString().slice(0, 10);
+    }
+    if (period === 'all') return dt.toISOString().slice(0, 7);
+    return dt.toISOString().slice(0, 10);
+  }
+  return '';
+}
+
+async function fetchBrandRows(SUPABASE_URL, SERVICE_KEY) {
+  const h = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+  async function fetchAll(table, cols) {
+    const rows = [];
+    let offset = 0;
+    while (offset < 500000) {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=${cols}&limit=1000&offset=${offset}`, { headers: h });
+      if (!r.ok) break;
+      const page = await r.json();
+      if (!Array.isArray(page) || page.length === 0) break;
+      rows.push(...page);
+      if (page.length < 1000) break;
+      offset += 1000;
+    }
+    return rows;
+  }
+  const [verifications, reports] = await Promise.all([
+    fetchAll('qr_verifications', S5_VERIFY_SAFE_COLS),
+    fetchAll('fake_reports', S5_REPORT_SAFE_COLS)
+  ]);
+  return { verifications, reports };
+}
+
+async function fetchBrandLotMeta(SUPABASE_URL, SERVICE_KEY, userId) {
+  // خريطة lot → (product_name, product_image, logo_url) من أكواد العلامة نفسها فقط
+  const map = {};
+  if (!userId) return map;
+  const h = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+  let offset = 0;
+  while (offset < 100000) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${encodeURIComponent(userId)}&select=lot,product_name,product_image,logo_url&limit=1000&offset=${offset}`, { headers: h });
+    if (!r.ok) break;
+    const rows = await r.json();
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    rows.forEach((c) => {
+      const lot = String(c.lot || '');
+      if (!lot) return;
+      if (!map[lot]) map[lot] = { product_name: null, product_image: null, logo_url: null };
+      if (c.product_name && !map[lot].product_name) map[lot].product_name = c.product_name;
+      if (c.product_image && !map[lot].product_image) map[lot].product_image = c.product_image;
+      if (c.logo_url && !map[lot].logo_url) map[lot].logo_url = c.logo_url;
+    });
+    if (rows.length < 1000) break;
+    offset += 1000;
+  }
+  return map;
+}
+
+function filterBrandRows(ctx, verifications, reports) {
+  const vrows = (verifications || []).filter((r) => (r.user_id && String(r.user_id) === ctx.userId) || ctx.aliases.has(ctx.norm(r.brand)));
+  const rrows = (reports || []).filter((r) => ctx.aliases.has(ctx.norm(r.product_brand)) || (r.user_id && String(r.user_id) === ctx.userId));
+  return { vrows, rrows };
+}
+
+function computeBrandOverviewData(ctx, verifications, reports, period) {
+  const { vrows, rrows } = filterBrandRows(ctx, verifications, reports);
+  const counts = {
+    total_verifications: vrows.length,
+    original: vrows.filter((r) => r.result === 'ORIGINAL').length,
+    used: vrows.filter((r) => r.result === 'USED').length,
+    not_found: vrows.filter((r) => r.result !== 'ORIGINAL' && r.result !== 'USED').length,
+    total_reports: rrows.length,
+    new_reports: rrows.filter((r) => r.status === 'NEW').length,
+    under_review: rrows.filter((r) => r.status === 'NEW' && r.ai_analyzed === true).length,
+    archived_reports: rrows.filter((r) => r.status !== 'NEW').length
+  };
+  const results = {};
+  vrows.forEach((r) => { const k = r.result || 'OTHER'; results[k] = (results[k] || 0) + 1; });
+  const reportStatus = {};
+  rrows.forEach((r) => {
+    const k = (r.status === 'NEW' && r.ai_analyzed === true) ? 'UNDER_REVIEW' : (r.status || 'OTHER');
+    reportStatus[k] = (reportStatus[k] || 0) + 1;
+  });
+  const vs = {};
+  const rs = {};
+  vrows.forEach((r) => {
+    if (!r.created_at) return;
+    const b = s5Bucket(r.created_at, period);
+    if (!vs[b]) vs[b] = { total: 0, original: 0, used: 0, not_found: 0 };
+    vs[b].total++;
+    if (r.result === 'ORIGINAL') vs[b].original++;
+    else if (r.result === 'USED') vs[b].used++;
+    else vs[b].not_found++;
+  });
+  rrows.forEach((r) => {
+    if (!r.created_at) return;
+    const b = s5Bucket(r.created_at, period);
+    if (!rs[b]) rs[b] = { total: 0 };
+    rs[b].total++;
+  });
+  const mkSeries = (obj) => Object.keys(obj).sort().map((d) => Object.assign({ d }, obj[d]));
+  return { counts, results, reportStatus, series: { verifications: mkSeries(vs), reports: mkSeries(rs) } };
+}
+
+function queryBrandVerifications(ctx, verifications, lotMeta, q) {
+  let rows = (verifications || []).filter((r) => (r.user_id && String(r.user_id) === ctx.userId) || ctx.aliases.has(ctx.norm(r.brand)));
+  const search = String(q.search || '').trim().toLowerCase();
+  const status = String(q.status || '').trim();
+  const from = q.from ? new Date(q.from).getTime() : null;
+  const to = q.to ? new Date(q.to).getTime() : null;
+  if (search) rows = rows.filter((r) => [r.product_name, r.brand, r.lot].some((v) => String(v || '').toLowerCase().includes(search)));
+  if (status) rows = rows.filter((r) => r.result === status);
+  if (from) rows = rows.filter((r) => new Date(r.created_at).getTime() >= from);
+  if (to) rows = rows.filter((r) => new Date(r.created_at).getTime() <= to);
+  const sort = q.sort === 'asc' ? 'asc' : 'desc';
+  rows.sort((a, b) => (sort === 'asc' ? 1 : -1) * (new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()));
+  const pageSize = Math.min(Math.max(parseInt(q.pageSize, 10) || 25, 1), 50);
+  const page = Math.max(parseInt(q.page, 10) || 1, 1);
+  const total = rows.length;
+  const slice = rows.slice((page - 1) * pageSize, page * pageSize);
+  const out = slice.map((r) => {
+    const meta = lotMeta[String(r.lot || '')] || {};
+    return {
+      id: r.id,
+      created_at: r.created_at,
+      result: r.result,
+      brand: r.brand,
+      product_name: r.product_name || meta.product_name || null,
+      product_image: meta.product_image || null,
+      logo_url: meta.logo_url || null,
+      lot: r.lot,
+      city: r.city || null,
+      country: r.country || null
+    };
+  });
+  return { total, page, pageSize, rows: out };
+}
+
+function queryBrandReports(ctx, reports, q) {
+  let rows = (reports || []).filter((r) => ctx.aliases.has(ctx.norm(r.product_brand)) || (r.user_id && String(r.user_id) === ctx.userId));
+  const search = String(q.search || '').trim().toLowerCase();
+  const status = String(q.status || '').trim();
+  const from = q.from ? new Date(q.from).getTime() : null;
+  const to = q.to ? new Date(q.to).getTime() : null;
+  if (search) rows = rows.filter((r) => [r.product_brand, r.product_name, r.wilaya].some((v) => String(v || '').toLowerCase().includes(search)));
+  if (status) rows = rows.filter((r) => r.status === status);
+  if (from) rows = rows.filter((r) => new Date(r.created_at).getTime() >= from);
+  if (to) rows = rows.filter((r) => new Date(r.created_at).getTime() <= to);
+  const sort = q.sort === 'asc' ? 'asc' : 'desc';
+  rows.sort((a, b) => (sort === 'asc' ? 1 : -1) * (new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()));
+  const pageSize = Math.min(Math.max(parseInt(q.pageSize, 10) || 25, 1), 50);
+  const page = Math.max(parseInt(q.page, 10) || 1, 1);
+  const total = rows.length;
+  const slice = rows.slice((page - 1) * pageSize, page * pageSize);
+  const out = slice.map((r) => ({
+    id: r.id,
+    wilaya: r.wilaya || null,
+    status: r.status,
+    created_at: r.created_at,
+    product_brand: r.product_brand,
+    product_name: r.product_name || null,
+    product_image: r.product_image || null,
+    comment: r.comment || null,
+    product_description: r.product_description || null,
+    under_review: r.status === 'NEW' && r.ai_analyzed === true
+  }));
+  return { total, page, pageSize, rows: out };
+}
+
+async function handleBrandOverview(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const body = req.body || {};
+    const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    const ctx = await resolveBrandContext(token);
+    if (!ctx.userId && !ctx.brandName) return res.status(403).json({ status: 'ERROR', message: 'Forbidden' });
+    const period = String(body.period || '30');
+    const { verifications, reports } = await fetchBrandRows(SUPABASE_URL, SERVICE_KEY);
+    return res.status(200).json(Object.assign({ status: 'OK' }, computeBrandOverviewData(ctx, verifications, reports, period)));
+  } catch (e) {
+    console.error('handleBrandOverview error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+async function handleBrandVerifications(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const body = req.body || {};
+    const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    const ctx = await resolveBrandContext(token);
+    if (!ctx.userId && !ctx.brandName) return res.status(403).json({ status: 'ERROR', message: 'Forbidden' });
+
+    const { verifications } = await fetchBrandRows(SUPABASE_URL, SERVICE_KEY);
+    const lotMeta = await fetchBrandLotMeta(SUPABASE_URL, SERVICE_KEY, ctx.userId);
+    return res.status(200).json(Object.assign({ status: 'OK' }, queryBrandVerifications(ctx, verifications, lotMeta, body)));
+  } catch (e) {
+    console.error('handleBrandVerifications error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+async function handleBrandReports(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const body = req.body || {};
+    const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    const ctx = await resolveBrandContext(token);
+    if (!ctx.userId && !ctx.brandName) return res.status(403).json({ status: 'ERROR', message: 'Forbidden' });
+
+    const { reports } = await fetchBrandRows(SUPABASE_URL, SERVICE_KEY);
+    return res.status(200).json(Object.assign({ status: 'OK' }, queryBrandReports(ctx, reports, body)));
+  } catch (e) {
+    console.error('handleBrandReports error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+// S5-01: تصدير الدوال النقية للاختبارات (لا يؤثر على سلوك الدالة الرئيسية)
+export { resolveBrandContextFromUser, computeBrandOverviewData, queryBrandVerifications, queryBrandReports, fetchBrandRows, fetchBrandLotMeta };
 
 async function handleWilayaStats(req, res) {
   try {
