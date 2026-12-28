@@ -36,6 +36,9 @@
       <button class="nav-item active" data-page="overview"><span class="nav-ico">📊</span><span data-i18n="nav_overview">نظرة عامة</span></button>
       <button class="nav-item" data-page="verifications"><span class="nav-ico">🛡️</span><span data-i18n="nav_verifications">عمليات التحقق</span></button>
       <button class="nav-item" data-page="reports"><span class="nav-ico">🚨</span><span data-i18n="nav_reports">بلاغات التقليد</span><span class="nav-badge" id="navReportsBadge" style="display:none"></span></button>
+      <button class="nav-item" data-page="lots"><span class="nav-ico">🏷️</span><span data-i18n="nav_lots">دفعاتي</span></button>
+      <button class="nav-item" data-page="orders"><span class="nav-ico">📋</span><span data-i18n="nav_orders">طلباتي</span></button>
+      <button class="nav-item" data-page="map"><span class="nav-ico">🗺️</span><span data-i18n="nav_map">خريطة منتجاتي</span></button>
       <button class="nav-item" data-page="account"><span class="nav-ico">⚙️</span><span data-i18n="nav_account">الحساب</span></button>
     </nav>
     <div class="sidebar-footer">
@@ -134,44 +137,15 @@
 
       <div class="section">
         <div class="section-head">
-          <div class="section-title"><span class="ico">🧩</span><span data-i18n="extras_title">أقسام إضافية</span></div>
+          <div class="section-title"><span class="ico">🛡️</span><span data-i18n="risk_title">مؤشرات المخاطر</span></div>
+          <select class="select" id="riskPeriod">
+            <option value="all" data-i18n="period_all">كل الفترات</option>
+            <option value="day" data-i18n="period_day">اليوم</option>
+            <option value="month" data-i18n="period_month">الشهر</option>
+            <option value="year" data-i18n="period_year">السنة</option>
+          </select>
         </div>
-        <div class="subtabs" id="extraTabs">
-          <button class="subtab on" data-sub="risk" data-i18n="extra_risk">مؤشرات المخاطر</button>
-          <button class="subtab" data-sub="lots" data-i18n="extra_lots">دفعاتي</button>
-          <button class="subtab" data-sub="orders" data-i18n="extra_orders">طلباتي</button>
-          <button class="subtab" data-sub="map" data-i18n="extra_map">خريطة منتجاتي</button>
-        </div>
-
-        <div class="subpanel on" id="sub-risk">
-          <div class="section-head">
-            <div class="section-title"><span class="ico">🛡️</span><span data-i18n="risk_title">مؤشرات المخاطر</span></div>
-            <select class="select" id="riskPeriod">
-              <option value="all" data-i18n="period_all">كل الفترات</option>
-              <option value="day" data-i18n="period_day">اليوم</option>
-              <option value="month" data-i18n="period_month">الشهر</option>
-              <option value="year" data-i18n="period_year">السنة</option>
-            </select>
-          </div>
-          <div id="brandRiskContent"><p class="muted" data-i18n="loading">جارٍ التحميل…</p></div>
-        </div>
-
-        <div class="subpanel" id="sub-lots">
-          <div class="section-head"><div class="section-title"><span class="ico">🏷️</span><span data-i18n="lots_title">دفعاتي (إحصائيات)</span></div></div>
-          <div id="lotsStatsList" class="card-list"><div class="table-card"><div class="table-empty" data-i18n="loading">جارٍ التحميل…</div></div></div>
-        </div>
-
-        <div class="subpanel" id="sub-orders">
-          <div class="section-head"><div class="section-title"><span class="ico">📋</span><span data-i18n="orders_title">طلباتي</span></div></div>
-          <div id="ordersList" class="card-list"><div class="table-card"><div class="table-empty" data-i18n="loading">جارٍ التحميل…</div></div></div>
-        </div>
-
-        <div class="subpanel" id="sub-map">
-          <div class="section-head"><div class="section-title"><span class="ico">🗺️</span><span data-i18n="map_title">خريطة منتجاتي</span></div></div>
-          <div style="border:1px solid var(--border);border-radius:18px;overflow:hidden">
-            <iframe id="brandMapFrame" src="/brand-map?embed=1" loading="lazy" title="خريطة منتجاتي" style="width:100%;height:min(72vh,720px);border:0;display:block"></iframe>
-          </div>
-        </div>
+        <div id="brandRiskContent"><p class="muted" data-i18n="loading">جارٍ التحميل…</p></div>
       </div>
     </section>
 
@@ -255,6 +229,26 @@
           <div class="info" id="reportsInfo"></div>
           <div class="btns" id="reportsPagination"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ============ LOTS ============ -->
+    <section class="page" id="page-lots">
+      <div class="section-head"><div class="section-title"><span class="ico">🏷️</span><span data-i18n="lots_title">دفعاتي (إحصائيات)</span></div></div>
+      <div id="lotsStatsList" class="card-list"><div class="table-card"><div class="table-empty" data-i18n="loading">جارٍ التحميل…</div></div></div>
+    </section>
+
+    <!-- ============ ORDERS ============ -->
+    <section class="page" id="page-orders">
+      <div class="section-head"><div class="section-title"><span class="ico">📋</span><span data-i18n="orders_title">طلباتي</span></div></div>
+      <div id="ordersList" class="card-list"><div class="table-card"><div class="table-empty" data-i18n="loading">جارٍ التحميل…</div></div></div>
+    </section>
+
+    <!-- ============ MAP ============ -->
+    <section class="page" id="page-map">
+      <div class="section-head"><div class="section-title"><span class="ico">🗺️</span><span data-i18n="map_title">خريطة منتجاتي</span></div></div>
+      <div style="border:1px solid var(--border);border-radius:18px;overflow:hidden">
+        <iframe id="brandMapFrame" title="خريطة منتجاتي" style="width:100%;height:min(76vh,760px);border:0;display:block"></iframe>
       </div>
     </section>
 
