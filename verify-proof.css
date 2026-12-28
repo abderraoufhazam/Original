@@ -79,6 +79,7 @@
   cursor: pointer; border: 0; color: #fff;
 }
 .proof-download { background: linear-gradient(135deg, #7fb88a, #7fb88a); }
+.proof-story { background: linear-gradient(135deg, #1457D9, #278BFF); }
 .proof-share { background: linear-gradient(135deg, #0f172a, #334155); }
 
 .share-link-box { display: flex; gap: 7px; align-items: center; }
@@ -104,13 +105,12 @@
 .card-detail-label { color: #64748b; flex-shrink: 0; }
 .card-detail-value { font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* بطاقة إثبات فاخرة (شهادة أصالة) — للتنزيل عبر html2canvas */
+/* بطاقة أصالة اجتماعية (S4-27.1) — للتنزيل عبر html2canvas */
 #proofCard {
   position: fixed; left: -10000px; top: 0;
   width: 1080px;
-  background: #FCFAF4; color: #14213D;
+  background: #081426;
   font-family: "Cairo", Arial, sans-serif;
-  text-align: center;
 }
 
 /* ===== Responsive: wider card + two-column identity on desktop/tablet ===== */
