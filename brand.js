@@ -553,17 +553,25 @@ async function submitPassword() {
   const newPw2 = $("pwNew2").value;
   if (newPw.length < 8) { showPwMsg(tr("pw_minlen"), true); return; }
   if (newPw !== newPw2) { showPwMsg(tr("pw_mismatch"), true); return; }
-  // تحقق من كلمة المرور الحالية (إن وُجدت) — دون إلغاء الجلسة الحالية
+  let old = "";
   if (hasPassword) {
-    const old = $("pwOld").value;
+    old = $("pwOld").value;
     if (!old) { showPwMsg(tr("pw_old_required"), true); return; }
-    const { error: checkErr } = await sb.auth.signInWithPassword({ email: session.user.email, password: old });
-    if (checkErr) { showPwMsg(tr("pw_old_wrong"), true); return; }
   }
   $("pwSubmit").disabled = true;
   try {
-    const { error } = await sb.auth.updateUser({ password: newPw });
-    if (error) { showPwMsg(error.message || tr("rename_err"), true); return; }
+    // يتم التحديث من الخادم (يتجاوز اشتراط إعادة المصادقة لحسابات Google)
+    const res = await fetch("/api/batch-manager?action=brand-set-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+      body: JSON.stringify({ old_password: old || undefined, new_password: newPw })
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || d.status !== "OK") {
+      if (d.message === "WRONG_PASSWORD") { showPwMsg(tr("pw_old_wrong"), true); return; }
+      showPwMsg(d.message === "TOO_SHORT" ? tr("pw_minlen") : (d.message || tr("rename_err")), true);
+      return;
+    }
     hasPassword = true;
     $("pwOldRow").style.display = "";
     $("pwNote").textContent = tr("pw_change_note");

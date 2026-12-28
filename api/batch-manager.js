@@ -77,6 +77,7 @@ if (action === 'brand-risk') return handleBrandRiskSummary(req, res);
 if (action === 'brand-overview') return handleBrandOverview(req, res);
 if (action === 'brand-verifications') return handleBrandVerifications(req, res);
 if (action === 'brand-reports') return handleBrandReports(req, res);
+if (action === 'brand-set-password') return handleBrandSetPassword(req, res);
 if (action === 'archive-report') return handleArchiveReport(req, res);
 if (action === 'risk-review') return handleRecordRiskReview(req, res);
 if (action === 'audit-log') return handleAdminAuditLog(req, res);
@@ -1523,6 +1524,52 @@ function queryBrandReports(ctx, reports, q) {
     under_review: r.status === 'NEW' && r.ai_analyzed === true
   }));
   return { total, page, pageSize, rows: out };
+}
+
+async function handleBrandSetPassword(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const ANON = process.env.SUPABASE_ANON_KEY || 'sb_publishable_O3vqQ2MqwpZYhFRNfFBqFQ_IROe0g_m';
+    const body = req.body || {};
+    const token = String(req.headers.authorization || body.access_token || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    const newPw = String(body.new_password || '');
+    const oldPw = String(body.old_password || '');
+    if (newPw.length < 8) return res.status(400).json({ status: 'ERROR', message: 'TOO_SHORT' });
+    // هوية المستخدم من رمز جلسته
+    let userId = '';
+    let email = '';
+    try {
+      const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
+      if (u.ok) { const ud = await u.json(); userId = String(ud.id || ''); email = String(ud.email || ''); }
+    } catch (e) { /* ignore */ }
+    if (!userId) return res.status(401).json({ status: 'ERROR', message: 'Unauthorized' });
+    // إن زُوّدت كلمة المرور القديمة: تحقق منها أولاً عبر منح كلمة المرور
+    if (oldPw) {
+      const tok = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': ANON },
+        body: JSON.stringify({ email, password: oldPw })
+      });
+      if (!tok.ok) return res.status(400).json({ status: 'ERROR', message: 'WRONG_PASSWORD' });
+    }
+    // تحديث كلمة المرور عبر API الإدارة (يتجاوز اشتراط إعادة المصادقة لحسابات Google)
+    const upd = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}` },
+      body: JSON.stringify({ password: newPw })
+    });
+    if (!upd.ok) {
+      const errText = await upd.text();
+      console.error('admin password update failed:', upd.status, errText.slice(0, 200));
+      return res.status(502).json({ status: 'ERROR', message: 'UPDATE_FAILED' });
+    }
+    return res.status(200).json({ status: 'OK' });
+  } catch (e) {
+    console.error('handleBrandSetPassword error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
 }
 
 async function handleBrandOverview(req, res) {
