@@ -319,9 +319,8 @@ async function handleCreate(req, res, auth) {
       }
       isRegistered = true;
     } else {
-      if (nameMatches.length === 1) { isRegistered = true; finalUserId = nameMatches[0].user_id; }
-      else if (nameMatches.length > 1) { finalUserId = null; isRegistered = false; }
-      else { finalUserId = null; isRegistered = false; }
+      // S5-02.x: إلغاء الربط التلقائي بالاسم — الربط عبر القائمة المنسدلة أو قسم "ربط لوت" فقط
+      finalUserId = null; isRegistered = false;
     }
 
 

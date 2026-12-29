@@ -106,7 +106,8 @@ log: "السجل",
   faq: "الأسئلة",
   delete: "حذف",
   settings: "الطباعة",
-  map: "خريطة الجزائر"
+  map: "خريطة الجزائر",
+  link: "ربط لوت بشركة"
 };
 
 function showPanel(name) {
@@ -142,6 +143,7 @@ if (name === "fakes") loadFakes();
   if (name === "inventory") loadInventory();
   if (name === "unassigned") loadUnassignedReports();
   if (name === "map") { const _mf = $("brandMapFrame"); if (_mf && _mf.getAttribute("data-src") && !_mf.getAttribute("src")) _mf.setAttribute("src", _mf.getAttribute("data-src")); }
+  if (name === "link") loadLinkBrands();
 }
 
 // S5-02: قسم "بلاغات غير موجهة" — بلاغات تقليد لا تطابق علامة مسجّلة (قراءة فقط)
@@ -181,6 +183,62 @@ async function loadUnassignedReports() {
   }
 }
 
+// S5-02.x: قسم "ربط لوت بشركة" — ربط صريح (يحدّث user_id) بدل الربط التلقائي بالاسم
+async function loadLinkBrands() {
+  const sel = $("linkBrand");
+  if (!sel) return;
+  const token = await getAdminToken();
+  if (!token) return;
+  try {
+    const res = await fetch("/api/orders?action=list-brands", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ access_token: token })
+    });
+    const data = await res.json();
+    const brands = (data.brands || []).filter(b => b.is_registered && b.user_id);
+    sel.innerHTML = `<option value="">— اختر العلامة المسجّلة —</option>` +
+      brands.map(b => `<option value="${escapeHtml(b.user_id)}">${escapeHtml(b.brand_name)}</option>`).join("");
+  } catch (e) { /* ignore */ }
+}
+
+async function submitLinkLots() {
+  const sel = $("linkBrand");
+  const box = $("linkLots");
+  const resBox = $("linkLotsResult");
+  const btn = $("linkLotsBtn");
+  if (!sel || !box) return;
+  const userId = sel.value;
+  const lots = box.value.split(/[\n,;،]+/).map(s => s.trim()).filter(Boolean);
+  if (!userId) { if (resBox) { resBox.className = "result danger"; resBox.innerHTML = "<p>اختر علامة مسجّلة.</p>"; resBox.classList.remove("hidden"); } return; }
+  if (!lots.length) { if (resBox) { resBox.className = "result danger"; resBox.innerHTML = "<p>حدّد لوتاً واحداً على الأقل.</p>"; resBox.classList.remove("hidden"); } return; }
+  const token = await getAdminToken();
+  if (!token) return;
+  if (!confirm("ربط " + lots.length + " لوت(ات) بهذه العلامة؟")) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/batch-manager?action=link-lots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ user_id: userId, lots })
+    });
+    const data = await res.json();
+    if (!res.ok || data.status !== "OK") {
+      if (resBox) { resBox.className = "result danger"; resBox.innerHTML = `<p>${escapeHtml(data.message || "خطأ")}</p>`; resBox.classList.remove("hidden"); }
+      return;
+    }
+    if (resBox) {
+      const done = (data.linked || []).map(l => `${escapeHtml(l.lot)}${l.ok ? " ✅" : " ❌"}`).join(" · ");
+      resBox.className = "result success";
+      resBox.innerHTML = `<h2>✓ تم الربط</h2><p>${done || "تم"}</p>`;
+      resBox.classList.remove("hidden");
+    }
+    if (box) box.value = "";
+  } catch (e) {
+    if (resBox) { resBox.className = "result danger"; resBox.innerHTML = "<p>تعذّر الاتصال بالخادم.</p>"; resBox.classList.remove("hidden"); }
+  } finally { if (btn) btn.disabled = false; }
+}
+
 document.querySelectorAll('.sidebar-nav button[data-panel]').forEach(btn => {
   btn.addEventListener('click', () => {
     const panelName = btn.dataset.panel;
@@ -190,6 +248,9 @@ document.querySelectorAll('.sidebar-nav button[data-panel]').forEach(btn => {
 
 const _ruab = $("refreshUnassignedBtn");
 if (_ruab) _ruab.onclick = () => loadUnassignedReports();
+
+const _linkLotsBtn = $("linkLotsBtn");
+if (_linkLotsBtn) _linkLotsBtn.addEventListener("click", submitLinkLots);
 
 const _mt = $("menuToggle");
 if (_mt) _mt.addEventListener("click", () => {
