@@ -80,6 +80,7 @@ if (action === 'brand-reports') return handleBrandReports(req, res);
 if (action === 'brand-set-password') return handleBrandSetPassword(req, res);
 if (action === 'brand-has-password') return handleBrandHasPassword(req, res);
 if (action === 'link-lots') return handleLinkLots(req, res);
+if (action === 'lots-status') return handleListLotsStatus(req, res);
 if (action === 'archive-report') return handleArchiveReport(req, res);
 if (action === 'risk-review') return handleRecordRiskReview(req, res);
 if (action === 'audit-log') return handleAdminAuditLog(req, res);
@@ -1660,6 +1661,62 @@ async function handleLinkLots(req, res) {
     return res.status(200).json({ status: 'OK', linked: results });
   } catch (e) {
     console.error('handleLinkLots error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
+// S5-02.x: جلب حالة كل اللوتات (مرتبط بشركة أم لا) — قراءة فقط، أدمن فقط
+async function handleListLotsStatus(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const svc = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+
+    // 1) خريطة user_id -> brand_name
+    const brandMap = {};
+    let boff = 0;
+    while (boff < 100000) {
+      const br = await fetch(`${SUPABASE_URL}/rest/v1/brands?select=user_id,brand_name&limit=1000&offset=${boff}`, { headers: svc });
+      if (!br.ok) break;
+      const bs = await br.json();
+      if (!Array.isArray(bs) || bs.length === 0) break;
+      bs.forEach((b) => { if (b && b.user_id) brandMap[b.user_id] = b.brand_name; });
+      if (bs.length < 1000) break;
+      boff += 1000;
+    }
+
+    // 2) كل اللوتات + أول مالك غير فارغ
+    const lotOwners = {};
+    let off = 0;
+    while (off < 500000) {
+      const cr = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?select=lot,user_id&limit=1000&offset=${off}`, { headers: svc });
+      if (!cr.ok) break;
+      const cs = await cr.json();
+      if (!Array.isArray(cs) || cs.length === 0) break;
+      cs.forEach((c) => {
+        const lot = String(c.lot || '').trim();
+        if (!lot) return;
+        if (!(lot in lotOwners)) {
+          lotOwners[lot] = { user_id: c.user_id ? String(c.user_id) : null, brand_name: c.user_id ? (brandMap[c.user_id] || null) : null };
+        } else if (!lotOwners[lot].user_id && c.user_id) {
+          lotOwners[lot] = { user_id: String(c.user_id), brand_name: brandMap[c.user_id] || null };
+        }
+      });
+      if (cs.length < 1000) break;
+      off += 1000;
+    }
+
+    const lots = Object.keys(lotOwners).sort().map((lot) => ({
+      lot,
+      brand_user_id: lotOwners[lot].user_id,
+      brand_name: lotOwners[lot].brand_name
+    }));
+    return res.status(200).json({ status: 'OK', lots });
+  } catch (e) {
+    console.error('handleListLotsStatus error:', e);
     return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
   }
 }
