@@ -143,7 +143,7 @@ if (name === "fakes") loadFakes();
   if (name === "inventory") loadInventory();
   if (name === "unassigned") loadUnassignedReports();
   if (name === "map") { const _mf = $("brandMapFrame"); if (_mf && _mf.getAttribute("data-src") && !_mf.getAttribute("src")) _mf.setAttribute("src", _mf.getAttribute("data-src")); }
-  if (name === "link") loadLinkBrands();
+  if (name === "link") loadLinkPanel();
 }
 
 // S5-02: قسم "بلاغات غير موجهة" — بلاغات تقليد لا تطابق علامة مسجّلة (قراءة فقط)
@@ -183,39 +183,126 @@ async function loadUnassignedReports() {
   }
 }
 
-// S5-02.x: قسم "ربط لوت بشركة" — ربط صريح (يحدّث user_id) بدل الربط التلقائي بالاسم
-async function loadLinkBrands() {
-  const sel = $("linkBrand");
-  if (!sel) return;
+// S5-02.x: قسم "ربط لوت بشركة" — عرض الحالة + ربط + تغيير الشركة (تحديث user_id فقط)
+let allBrandsList = [];
+let allLotsData = [];
+
+async function loadLinkPanel() {
   const token = await getAdminToken();
   if (!token) return;
   try {
-    const res = await fetch("/api/orders?action=list-brands", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+    const r1 = await fetch("/api/orders?action=list-brands", {
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
       body: JSON.stringify({ access_token: token })
     });
-    const data = await res.json();
-    const brands = (data.brands || []).filter(b => b.is_registered && b.user_id);
+    const d1 = await r1.json();
+    allBrandsList = (d1.brands || []).filter(b => b.is_registered && b.user_id);
+  } catch (e) { allBrandsList = []; }
+  try {
+    const r2 = await fetch("/api/batch-manager?action=lots-status", {
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ access_token: token })
+    });
+    const d2 = await r2.json();
+    allLotsData = d2.lots || [];
+  } catch (e) { allLotsData = []; }
+  renderLinkPanel();
+}
+
+function renderLinkPanel() {
+  const sel = $("linkBrand");
+  if (sel) {
     sel.innerHTML = `<option value="">— اختر العلامة المسجّلة —</option>` +
-      brands.map(b => `<option value="${escapeHtml(b.user_id)}">${escapeHtml(b.brand_name)}</option>`).join("");
-  } catch (e) { /* ignore */ }
+      allBrandsList.map(b => `<option value="${escapeHtml(b.user_id)}">${escapeHtml(b.brand_name)}</option>`).join("");
+  }
+  const unlinked = allLotsData.filter(l => !l.brand_user_id);
+  const linked = allLotsData.filter(l => l.brand_user_id);
+
+  const uc = $("unlinkedLots");
+  if (uc) {
+    if (!unlinked.length) uc.innerHTML = `<p class="muted">لا توجد لوتات غير مرتبطة.</p>`;
+    else uc.innerHTML = unlinked.map(l => `
+      <label style="display:flex;align-items:center;gap:8px;padding:6px 4px;cursor:pointer;">
+        <input type="checkbox" class="link-lot-check" value="${escapeHtml(l.lot)}">
+        <span style="font-weight:700;">${escapeHtml(l.lot)}</span>
+      </label>`).join("");
+  }
+
+  const lc = $("linkedLots");
+  if (lc) {
+    if (!linked.length) lc.innerHTML = `<p class="muted">لا توجد لوتات مرتبطة.</p>`;
+    else lc.innerHTML = linked.map(l => `
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 4px;flex-wrap:wrap;">
+        <span style="font-weight:700;">${escapeHtml(l.lot)}</span>
+        <span class="muted" style="font-size:11px;">— ${escapeHtml(l.brand_name || '؟')}</span>
+        <button class="btn btn-ghost change-lot-btn" data-lot="${escapeHtml(l.lot)}" style="padding:4px 10px;font-size:11px;">تغيير</button>
+        <span class="change-box" style="display:none;gap:6px;align-items:center;">
+          <select class="select change-brand-select" style="padding:4px 8px;font-size:11px;"></select>
+          <button class="btn confirm-change-btn" data-lot="${escapeHtml(l.lot)}" style="padding:4px 10px;font-size:11px;">تأكيد</button>
+        </span>
+      </div>`).join("");
+    lc.querySelectorAll(".change-lot-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const box = btn.parentElement.querySelector(".change-box");
+        if (box) {
+          const show = box.style.display === "none";
+          box.style.display = show ? "inline-flex" : "none";
+          const selc = box.querySelector(".change-brand-select");
+          if (show && selc && !selc.options.length) {
+            selc.innerHTML = `<option value="">— اختر الشركة الجديدة —</option>` + allBrandsList.map(b => `<option value="${escapeHtml(b.user_id)}">${escapeHtml(b.brand_name)}</option>`).join("");
+          }
+        }
+      });
+    });
+    lc.querySelectorAll(".confirm-change-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const box = btn.parentElement.querySelector(".change-box");
+        const selc = box ? box.querySelector(".change-brand-select") : null;
+        const lot = btn.getAttribute("data-lot");
+        const newUserId = selc ? selc.value : "";
+        if (!newUserId) { showLinkResult("اختر الشركة الجديدة.", true); return; }
+        const old = allLotsData.find(x => x.lot === lot);
+        if (old && old.brand_user_id === newUserId) { showLinkResult("اللوت مرتبط بهذه الشركة أصلاً.", true); return; }
+        doLinkLots([lot], newUserId);
+      });
+    });
+  }
+
+  const pv = $("linkBrandLotsPreview");
+  if (pv) pv.textContent = "";
+}
+
+function onBrandChange() {
+  const userId = $("linkBrand") ? $("linkBrand").value : "";
+  const pv = $("linkBrandLotsPreview");
+  if (!pv) return;
+  if (!userId) { pv.textContent = ""; return; }
+  const lots = allLotsData.filter(l => l.brand_user_id === userId).map(l => l.lot);
+  pv.textContent = lots.length ? ("لوتاتها المرتبطة: " + lots.join(" · ")) : "لا توجد لوتات مرتبطة بهذه الشركة.";
+}
+
+function showLinkResult(msg, isErr) {
+  const resBox = $("linkLotsResult");
+  if (!resBox) return;
+  resBox.className = "result " + (isErr ? "danger" : "success");
+  resBox.innerHTML = `<p>${escapeHtml(msg)}</p>`;
+  resBox.classList.remove("hidden");
 }
 
 async function submitLinkLots() {
   const sel = $("linkBrand");
-  const box = $("linkLots");
-  const resBox = $("linkLotsResult");
-  const btn = $("linkLotsBtn");
-  if (!sel || !box) return;
-  const userId = sel.value;
-  const lots = box.value.split(/[\n,;،]+/).map(s => s.trim()).filter(Boolean);
-  if (!userId) { if (resBox) { resBox.className = "result danger"; resBox.innerHTML = "<p>اختر علامة مسجّلة.</p>"; resBox.classList.remove("hidden"); } return; }
-  if (!lots.length) { if (resBox) { resBox.className = "result danger"; resBox.innerHTML = "<p>حدّد لوتاً واحداً على الأقل.</p>"; resBox.classList.remove("hidden"); } return; }
+  const userId = sel ? sel.value : "";
+  const checks = document.querySelectorAll(".link-lot-check:checked");
+  const lots = Array.from(checks).map(c => c.value);
+  if (!userId) { showLinkResult("اختر شركة.", true); return; }
+  if (!lots.length) { showLinkResult("حدّد لوتاً واحداً على الأقل من غير المرتبطة.", true); return; }
+  await doLinkLots(lots, userId);
+}
+
+async function doLinkLots(lots, userId) {
   const token = await getAdminToken();
   if (!token) return;
-  if (!confirm("ربط " + lots.length + " لوت(ات) بهذه العلامة؟")) return;
-  if (btn) btn.disabled = true;
+  if (!confirm("ربط " + lots.length + " لوت(ات) بهذه الشركة؟")) return;
   try {
     const res = await fetch("/api/batch-manager?action=link-lots", {
       method: "POST",
@@ -223,20 +310,10 @@ async function submitLinkLots() {
       body: JSON.stringify({ user_id: userId, lots })
     });
     const data = await res.json();
-    if (!res.ok || data.status !== "OK") {
-      if (resBox) { resBox.className = "result danger"; resBox.innerHTML = `<p>${escapeHtml(data.message || "خطأ")}</p>`; resBox.classList.remove("hidden"); }
-      return;
-    }
-    if (resBox) {
-      const done = (data.linked || []).map(l => `${escapeHtml(l.lot)}${l.ok ? " ✅" : " ❌"}`).join(" · ");
-      resBox.className = "result success";
-      resBox.innerHTML = `<h2>✓ تم الربط</h2><p>${done || "تم"}</p>`;
-      resBox.classList.remove("hidden");
-    }
-    if (box) box.value = "";
-  } catch (e) {
-    if (resBox) { resBox.className = "result danger"; resBox.innerHTML = "<p>تعذّر الاتصال بالخادم.</p>"; resBox.classList.remove("hidden"); }
-  } finally { if (btn) btn.disabled = false; }
+    if (!res.ok || data.status !== "OK") { showLinkResult(data.message || "خطأ", true); return; }
+    showLinkResult("✓ تم الربط: " + lots.join(" · "), false);
+    await loadLinkPanel();
+  } catch (e) { showLinkResult("تعذّر الاتصال بالخادم.", true); }
 }
 
 document.querySelectorAll('.sidebar-nav button[data-panel]').forEach(btn => {
@@ -251,6 +328,9 @@ if (_ruab) _ruab.onclick = () => loadUnassignedReports();
 
 const _linkLotsBtn = $("linkLotsBtn");
 if (_linkLotsBtn) _linkLotsBtn.addEventListener("click", submitLinkLots);
+
+const _linkBrandSel = $("linkBrand");
+if (_linkBrandSel) _linkBrandSel.addEventListener("change", onBrandChange);
 
 const _mt = $("menuToggle");
 if (_mt) _mt.addEventListener("click", () => {
