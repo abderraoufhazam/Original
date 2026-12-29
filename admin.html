@@ -78,6 +78,7 @@
         <button class="nav-item" data-panel="orders"><span class="nav-icon">📋</span><span data-i18n>الطلبات</span></button>
         <button class="nav-item" data-panel="debts"><span class="nav-icon">💰</span><span data-i18n>الديون</span><span class="nav-badge hidden" id="debtsBadge">0</span></button>
         <button class="nav-item" data-panel="inventory"><span class="nav-icon">📦</span><span data-i18n>المخزون</span><span class="nav-badge hidden" id="inventoryBadge">!</span></button>
+        <button class="nav-item" data-panel="link"><span class="nav-icon">🔗</span><span data-i18n>ربط لوت بشركة</span></button>
       </div>
       <div class="nav-group">
         <div class="nav-group-label" data-i18n>التحقق والبلاغات</div>
@@ -681,6 +682,24 @@
         </div>
         <div style="border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--card);">
           <iframe id="brandMapFrame" data-src="/brand-map?embed=1" title="خريطة الجزائر" style="width:100%;height:min(80vh,780px);border:0;display:block;"></iframe>
+        </div>
+      </section>
+
+      <!-- LINK LOTS -->
+      <section class="panel" id="panel-link">
+        <div class="panel-header">
+          <h1 class="panel-title"><span class="panel-title-icon">🔗</span><span data-i18n>ربط لوت بشركة</span></h1>
+          <p class="panel-sub" data-i18n>اربط لوتاً واحداً أو أكثر بعلامة تجارية مسجّلة — تنتقل اللوتات وتحققاتها إلى لوحة العلامة.</p>
+        </div>
+        <div class="card">
+          <div class="form-grid">
+            <select id="linkBrand" class="select full">
+              <option value="">— اختر العلامة المسجّلة —</option>
+            </select>
+            <textarea id="linkLots" class="textarea full" rows="3" placeholder="أرقام اللوتات (لوت لكل سطر، أو مفصولة بفواصل)"></textarea>
+          </div>
+          <button id="linkLotsBtn" class="btn btn-primary btn-block" style="margin-top:14px;">🔗 تأكيد الربط</button>
+          <div id="linkLotsResult" class="result hidden" style="margin-top:14px;"></div>
         </div>
       </section>
 

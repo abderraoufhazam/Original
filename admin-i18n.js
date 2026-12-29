@@ -43,6 +43,7 @@
     "مدير المنصة": { ar: "مدير المنصة", fr: "Administrateur", en: "Platform admin" },
     "الأكواد والدفعات": { ar: "الأكواد والدفعات", fr: "Codes et lots", en: "Codes & lots" },
     "العلامات والطلبات": { ar: "العلامات والطلبات", fr: "Marques et commandes", en: "Brands & orders" },
+    "ربط لوت بشركة": { ar: "ربط لوت بشركة", fr: "Lier un lot à une marque", en: "Link a lot to a brand" },
     "التحقق والبلاغات": { ar: "التحقق والبلاغات", fr: "Vérifications et signalements", en: "Verifications & reports" },
     "التواصل والمحتوى": { ar: "التواصل والمحتوى", fr: "Communication et contenu", en: "Communication & content" },
     "الأمان والإدارة": { ar: "الأمان والإدارة", fr: "Sécurité et administration", en: "Security & administration" },

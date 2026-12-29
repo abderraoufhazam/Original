@@ -79,6 +79,7 @@ if (action === 'brand-verifications') return handleBrandVerifications(req, res);
 if (action === 'brand-reports') return handleBrandReports(req, res);
 if (action === 'brand-set-password') return handleBrandSetPassword(req, res);
 if (action === 'brand-has-password') return handleBrandHasPassword(req, res);
+if (action === 'link-lots') return handleLinkLots(req, res);
 if (action === 'archive-report') return handleArchiveReport(req, res);
 if (action === 'risk-review') return handleRecordRiskReview(req, res);
 if (action === 'audit-log') return handleAdminAuditLog(req, res);
@@ -1327,6 +1328,7 @@ async function resolveBrandContextFromUser(userId, brandName) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   brandName = String(brandName || '').trim();
   const aliases = new Set([norm(brandName)]);
+  const ownedLots = new Set();
   if (userId) {
     try {
       const h = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
@@ -1337,17 +1339,20 @@ async function resolveBrandContextFromUser(userId, brandName) {
       }
       let offset = 0;
       while (offset < 100000) {
-        const cres = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${encodeURIComponent(userId)}&select=brand&limit=1000&offset=${offset}`, { headers: h });
+        const cres = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${encodeURIComponent(userId)}&select=brand,lot&limit=1000&offset=${offset}`, { headers: h });
         if (!cres.ok) break;
         const cs = await cres.json();
         if (!Array.isArray(cs) || cs.length === 0) break;
-        cs.forEach((c) => { if (c && c.brand) aliases.add(norm(c.brand)); });
+        cs.forEach((c) => {
+          if (c && c.brand) aliases.add(norm(c.brand));
+          if (c && c.lot) ownedLots.add(norm(c.lot));
+        });
         if (cs.length < 1000) break;
         offset += 1000;
       }
     } catch (e) { /* ignore */ }
   }
-  return { userId, brandName, aliases, norm };
+  return { userId, brandName, aliases, ownedLots, norm };
 }
 
 const S5_VERIFY_SAFE_COLS = 'id,result,brand,product_name,lot,city,country,created_at,user_id';
@@ -1417,7 +1422,7 @@ async function fetchBrandLotMeta(SUPABASE_URL, SERVICE_KEY, userId) {
 }
 
 function filterBrandRows(ctx, verifications, reports) {
-  const vrows = (verifications || []).filter((r) => (r.user_id && String(r.user_id) === ctx.userId) || ctx.aliases.has(ctx.norm(r.brand)));
+  const vrows = (verifications || []).filter((r) => (r.user_id && String(r.user_id) === ctx.userId) || (ctx.ownedLots && ctx.ownedLots.has(ctx.norm(r.lot))));
   const rrows = (reports || []).filter((r) => ctx.aliases.has(ctx.norm(r.product_brand)) || (r.user_id && String(r.user_id) === ctx.userId));
   return { vrows, rrows };
 }
@@ -1463,7 +1468,7 @@ function computeBrandOverviewData(ctx, verifications, reports, period) {
 }
 
 function queryBrandVerifications(ctx, verifications, lotMeta, q) {
-  let rows = (verifications || []).filter((r) => (r.user_id && String(r.user_id) === ctx.userId) || ctx.aliases.has(ctx.norm(r.brand)));
+  let rows = (verifications || []).filter((r) => (r.user_id && String(r.user_id) === ctx.userId) || (ctx.ownedLots && ctx.ownedLots.has(ctx.norm(r.lot))));
   const search = String(q.search || '').trim().toLowerCase();
   const status = String(q.status || '').trim();
   const from = q.from ? new Date(q.from).getTime() : null;
@@ -1622,6 +1627,43 @@ async function handleBrandHasPassword(req, res) {
   }
 }
 
+// S5-02.x: ربط لوت(ات) بعلامة تجارية صراحةً (أدمن فقط) — يحدّث user_id على كل أكواد اللوت
+async function handleLinkLots(req, res) {
+  try {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code || 401).json({ status: 'ERROR', message: auth.message });
+    const body = req.body || {};
+    const userId = String(body.user_id || '').trim();
+    const lots = (Array.isArray(body.lots) ? body.lots : (body.lots ? [body.lots] : [])).map((l) => String(l).trim()).filter(Boolean);
+    if (!userId) return res.status(400).json({ status: 'ERROR', message: 'user_id مطلوب' });
+    if (!lots.length) return res.status(400).json({ status: 'ERROR', message: 'حدّد لوتاً واحداً على الأقل' });
+
+    const svc = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
+    const bres = await fetch(`${SUPABASE_URL}/rest/v1/brands?user_id=eq.${encodeURIComponent(userId)}&select=user_id,brand_name&limit=1`, { headers: svc });
+    if (!bres.ok) return res.status(502).json({ status: 'ERROR', message: 'فشل التحقق من العلامة' });
+    const b = await bres.json();
+    if (!Array.isArray(b) || b.length === 0) return res.status(400).json({ status: 'ERROR', message: 'المعرّف لا يمثل علامة مسجّلة' });
+
+    const results = [];
+    for (const lot of lots) {
+      const upd = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?lot=eq.${encodeURIComponent(lot)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ user_id: userId })
+      });
+      results.push({ lot, ok: upd.ok });
+    }
+    await serverAudit(req, SUPABASE_URL, SERVICE_KEY, auth.user.id, 'lot.link', 'OK', { user_id: userId, lots });
+    return res.status(200).json({ status: 'OK', linked: results });
+  } catch (e) {
+    console.error('handleLinkLots error:', e);
+    return res.status(500).json({ status: 'ERROR', message: 'Erreur inattendue' });
+  }
+}
+
 async function handleBrandOverview(req, res) {
   try {
     const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -1712,12 +1754,21 @@ async function handleWilayaStats(req, res) {
     // مطابقة متسامحة: تجاهل الحالة والمسافات والرموز
     const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const aliases = new Set([norm(brandName)]);
+    const ownedLots = new Set();
     if (userId) {
       try {
         const bres = await fetch(`${SUPABASE_URL}/rest/v1/brands?user_id=eq.${enc(userId)}&select=brand_name&limit=1`, { headers: h });
         if (bres.ok) { const b = await bres.json(); if (b && b[0] && b[0].brand_name) aliases.add(norm(b[0].brand_name)); }
-        const cres = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${enc(userId)}&select=brand&limit=1000`, { headers: h });
-        if (cres.ok) { const cs = await cres.json(); (cs || []).forEach(c => { if (c && c.brand) aliases.add(norm(c.brand)); }); }
+        let coff = 0;
+        while (coff < 100000) {
+          const cres = await fetch(`${SUPABASE_URL}/rest/v1/qr_codes?user_id=eq.${enc(userId)}&select=brand,lot&limit=1000&offset=${coff}`, { headers: h });
+          if (!cres.ok) break;
+          const cs = await cres.json();
+          if (!Array.isArray(cs) || cs.length === 0) break;
+          (cs || []).forEach(c => { if (c && c.brand) aliases.add(norm(c.brand)); if (c && c.lot) ownedLots.add(norm(c.lot)); });
+          if (cs.length < 1000) break;
+          coff += 1000;
+        }
       } catch (e) {}
     }
 
@@ -1737,11 +1788,11 @@ async function handleWilayaStats(req, res) {
       return rows;
     }
     const [vrowsAll, rrowsAll] = await Promise.all([
-      fetchAllRows(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result,brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&order=id.asc`),
+      fetchAllRows(`${SUPABASE_URL}/rest/v1/qr_verifications?select=city,result,brand,lot,user_id&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&order=id.asc`),
       fetchAllRows(`${SUPABASE_URL}/rest/v1/fake_reports?select=wilaya,product_brand&created_at=gte.${enc(from)}&created_at=lte.${enc(to)}&order=id.asc`)
     ]);
 
-    const vrows = vrowsAll.filter(r => aliases.has(norm(r.brand)));
+    const vrows = vrowsAll.filter(r => (r.user_id && String(r.user_id) === userId) || ownedLots.has(norm(r.lot)));
     const rrows = rrowsAll.filter(r => aliases.has(norm(r.product_brand)));
 
     const agg = {};
