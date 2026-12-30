@@ -25,7 +25,7 @@
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
 body {
   font-family: var(--font);
   color: var(--ink);
@@ -91,16 +91,25 @@ body {
 }
 .nav a:hover { color: var(--blue); background: var(--blue-light); }
 .header-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
-.lang-switch {
-  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px;
-  background: var(--gray-soft); border: 1px solid var(--line);
+.lang-switch { position: relative; }
+.lang-btn {
+  display: flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--white); cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); transition: border-color .15s;
 }
-.lang-switch button {
-  border: 0; background: transparent; cursor: pointer; font: inherit;
-  font-size: 12.5px; font-weight: 700; color: var(--muted);
-  padding: 4px 8px; border-radius: 7px; transition: all .15s;
+.lang-btn:hover { border-color: var(--blue); }
+.lang-menu {
+  position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 70;
+  background: var(--white); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow-md); padding: 6px; min-width: 132px; display: none;
 }
-.lang-switch button.on { background: var(--white); color: var(--blue); box-shadow: var(--shadow-sm); }
+.lang-switch.open .lang-menu { display: block; }
+.lang-menu button {
+  display: block; width: 100%; text-align: start; padding: 9px 12px; border: 0;
+  background: transparent; cursor: pointer; font: inherit; font-size: 14px; color: var(--ink);
+  border-radius: 8px;
+}
+.lang-menu button:hover { background: var(--blue-light); color: var(--blue); }
 .burger { display: none; border: 0; background: transparent; cursor: pointer; font-size: 22px; color: var(--ink); }
 
 /* ===== الأزرار ===== */

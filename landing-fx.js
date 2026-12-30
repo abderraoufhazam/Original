@@ -153,10 +153,8 @@
     for (var j = 0; j < phs.length; j++) {
       phs[j].setAttribute('placeholder', tr(phs[j].getAttribute('data-i18n-ph')));
     }
-    var btns = document.querySelectorAll('.lang-switch button');
-    for (var b = 0; b < btns.length; b++) {
-      btns[b].classList.toggle('on', btns[b].getAttribute('data-lang') === LANG);
-    }
+    var lbl = document.getElementById('langLabel');
+    if (lbl) lbl.textContent = LANG === 'ar' ? 'ع' : LANG.toUpperCase();
   }
 
   function setLang(lang) {
@@ -279,11 +277,27 @@
     setupFaq();
     setupReveal();
     setupBackground();
-    // ربط مبدّل اللغة
-    var btns = document.querySelectorAll('.lang-switch button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener('click', function () { setLang(this.getAttribute('data-lang')); });
+    // ربط مبدّل اللغة (قائمة منسدلة)
+    var langBtn = document.getElementById('langBtn');
+    if (langBtn) {
+      langBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var sw = document.getElementById('langSwitch');
+        if (sw) sw.classList.toggle('open');
+      });
     }
+    var menuBtns = document.querySelectorAll('.lang-menu button');
+    for (var mi = 0; mi < menuBtns.length; mi++) {
+      menuBtns[mi].addEventListener('click', function () {
+        setLang(this.getAttribute('data-lang'));
+        var sw = document.getElementById('langSwitch');
+        if (sw) sw.classList.remove('open');
+      });
+    }
+    document.addEventListener('click', function () {
+      var sw = document.getElementById('langSwitch');
+      if (sw) sw.classList.remove('open');
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

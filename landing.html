@@ -43,15 +43,21 @@
         <a href="#faq" data-i18n="nav.faq">الأسئلة</a>
       </nav>
       <div class="header-actions">
-        <div class="lang-switch" role="group" aria-label="اللغة">
-          <button data-lang="ar">ع</button>
-          <button data-lang="fr">FR</button>
-          <button data-lang="en">EN</button>
+        <div class="lang-switch" id="langSwitch">
+          <button class="lang-btn" id="langBtn" aria-label="اللغة" aria-haspopup="true" aria-expanded="false">
+            <span id="langLabel">ع</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="lang-menu" id="langMenu">
+            <button data-lang="ar">العربية</button>
+            <button data-lang="fr">Français</button>
+            <button data-lang="en">English</button>
+          </div>
         </div>
-        <a href="/verify" class="btn btn-green btn-sm" data-i18n="nav.verify">تحقق</a>
+        <a href="/verify" class="btn btn-green btn-sm hide-mobile" data-i18n="nav.verify">تحقق</a>
         <a href="/order" class="btn btn-ghost btn-sm hide-mobile" data-i18n="nav.order">اطلب ملصقات</a>
         <a href="/login" class="btn btn-ghost btn-sm hide-mobile" data-i18n="nav.login">دخول</a>
-        <a href="/signup" class="btn btn-primary btn-sm" data-i18n="nav.signup">ابدأ الآن</a>
+        <a href="/signup" class="btn btn-primary btn-sm hide-mobile" data-i18n="nav.signup">ابدأ الآن</a>
         <button class="burger" id="burger" aria-label="القائمة">☰</button>
       </div>
     </div>
@@ -64,6 +70,7 @@
       <a href="/verify" data-i18n="nav.verify">تحقق</a>
       <a href="/order" data-i18n="nav.order">اطلب ملصقات</a>
       <a href="/login" data-i18n="nav.login">دخول</a>
+      <a href="/signup" data-i18n="nav.signup">ابدأ الآن</a>
     </div>
   </header>
 
