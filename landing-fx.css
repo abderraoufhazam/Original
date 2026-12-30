@@ -10,8 +10,8 @@
   --blue-light: #EAF2FF;
   --green: #10B981;
   --green-soft: #E6F9F1;
-  --gray-bg: #E5E9ED;
-  --gray-soft: #EEF2F6;
+  --gray-bg: #D4E2DC;
+  --gray-soft: #E3EDE8;
   --ink: #0F1C33;
   --muted: #64748B;
   --white: #FFFFFF;
@@ -40,8 +40,8 @@ body {
   position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background:
     radial-gradient(60% 50% at 12% 8%, rgba(37,99,235,0.08), transparent 60%),
-    radial-gradient(55% 45% at 88% 16%, rgba(16,185,129,0.07), transparent 60%),
-    radial-gradient(50% 50% at 50% 100%, rgba(37,99,235,0.05), transparent 65%),
+    radial-gradient(55% 45% at 88% 16%, rgba(16,185,129,0.11), transparent 60%),
+    radial-gradient(50% 50% at 50% 100%, rgba(16,185,129,0.07), transparent 65%),
     var(--gray-bg);
 }
 
