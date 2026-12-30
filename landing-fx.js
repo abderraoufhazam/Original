@@ -252,6 +252,22 @@
       s.innerHTML = SVGS[kind];
       frag.appendChild(s);
     }
+
+    // شعار ORDIZ النصي (متكرر في الخلفية)
+    for (i = 0; i < 10; i++) {
+      var w = document.createElement('span');
+      w.className = 'sym wordmark';
+      w.textContent = 'ORDIZ';
+      var fs = 30 + Math.round(Math.random() * 60); // 30..90
+      w.style.cssText =
+        'font-family:var(--font-num);font-weight:700;letter-spacing:3px;font-size:' + fs + 'px;' +
+        'left:' + (2 + Math.random() * 88).toFixed(1) + '%;' +
+        'top:' + (2 + Math.random() * 88).toFixed(1) + '%;' +
+        'animation-delay:' + (Math.random() * 8).toFixed(1) + 's;' +
+        'animation-duration:' + (18 + Math.random() * 12).toFixed(1) + 's;';
+      frag.appendChild(w);
+    }
+
     host.appendChild(frag);
   }
 

@@ -60,6 +60,16 @@ body {
   50% { transform: translateY(-24px) rotate(7deg); opacity: 0.34; }
 }
 .bg-symbols .sym.shield { opacity: 0.32; }
+.bg-symbols .sym.wordmark {
+  color: var(--blue);
+  opacity: 0.10;
+  font-family: var(--font-num);
+  animation-name: floatyWord;
+}
+@keyframes floatyWord {
+  0%, 100% { transform: translateY(0) rotate(-5deg); opacity: 0.09; }
+  50% { transform: translateY(-16px) rotate(5deg); opacity: 0.18; }
+}
 
 /* ===== الحاوية ===== */
 .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
