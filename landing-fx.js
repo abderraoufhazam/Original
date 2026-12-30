@@ -216,12 +216,52 @@
     for (var k = 0; k < els2.length; k++) io.observe(els2[k]);
   }
 
+  // ===== خلفية رموز الحماية (مليئة بالحياة: دروع الشعار + أقفال + تحقق + بصمة + QR + شبكة) =====
+  function setupBackground() {
+    var host = document.querySelector('.bg-symbols');
+    if (!host) return;
+    var SVGS = {
+      shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5z"/><path d="M9 12l2 2 4-4"/></svg>',
+      lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>',
+      finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r="2.2"/><path d="M6 17c1.6-3 4-4.5 6-4.5s4.4 1.5 6 4.5"/></svg>',
+      qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>',
+      net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="M7.5 7.5L16 8.5M8 7.5L9.5 16.5M17 10l-7 6.5"/></svg>'
+    };
+    var plan = [];
+    var i;
+    for (i = 0; i < 14; i++) plan.push('shield');   // شعار ORDIZ بكثرة
+    for (i = 0; i < 5; i++) plan.push('lock');
+    for (i = 0; i < 4; i++) plan.push('check');
+    for (i = 0; i < 3; i++) plan.push('finger');
+    for (i = 0; i < 3; i++) plan.push('qr');
+    for (i = 0; i < 3; i++) plan.push('net');
+
+    var frag = document.createDocumentFragment();
+    for (i = 0; i < plan.length; i++) {
+      var kind = plan[i];
+      var s = document.createElement('span');
+      s.className = 'sym' + (kind === 'shield' ? ' shield' : (kind === 'lock' || kind === 'finger' ? ' green' : (kind === 'qr' || kind === 'net' ? ' gray' : '')));
+      var size = 20 + Math.round(Math.random() * 52); // 20..72
+      s.style.cssText =
+        'width:' + size + 'px;height:' + size + 'px;' +
+        'left:' + (1 + Math.random() * 96).toFixed(1) + '%;' +
+        'top:' + (1 + Math.random() * 96).toFixed(1) + '%;' +
+        'animation-delay:' + (Math.random() * 8).toFixed(1) + 's;' +
+        'animation-duration:' + (13 + Math.random() * 9).toFixed(1) + 's;';
+      s.innerHTML = SVGS[kind];
+      frag.appendChild(s);
+    }
+    host.appendChild(frag);
+  }
+
   // ===== التهيئة =====
   function init() {
     applyLang();
     setupMobileMenu();
     setupFaq();
     setupReveal();
+    setupBackground();
     // ربط مبدّل اللغة
     var btns = document.querySelectorAll('.lang-switch button');
     for (var i = 0; i < btns.length; i++) {

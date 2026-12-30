@@ -56,9 +56,10 @@ body {
 .bg-symbols .sym.green { color: var(--green); }
 .bg-symbols .sym.gray { color: var(--muted); opacity: 0.10; }
 @keyframes floaty {
-  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.14; }
-  50% { transform: translateY(-22px) rotate(6deg); opacity: 0.24; }
+  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.18; }
+  50% { transform: translateY(-24px) rotate(7deg); opacity: 0.34; }
 }
+.bg-symbols .sym.shield { opacity: 0.32; }
 
 /* ===== الحاوية ===== */
 .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
