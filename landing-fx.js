@@ -29,7 +29,7 @@
     'hero.desc': { ar: 'امسح رمز QR، اخدش الطبقة الأمنية، وأدخل الكود المكوّن من 7 أحرف للتأكد من أن منتجك أصلي 100%.', fr: "Scannez le QR, grattez la couche de sécurité et saisissez le code à 7 caractères pour vérifier que votre produit est 100% authentique.", en: "Scan the QR, scratch the security layer, and enter the 7-character code to verify your product is 100% authentic." },
     'hero.ctaVerify': { ar: 'تحقق من منتجك', fr: 'Vérifier votre produit', en: 'Verify your product' },
     'hero.ctaBrand': { ar: 'احمِ علامتك', fr: 'Protégez votre marque', en: 'Protect your brand' },
-    'demo.name': { ar: 'Rutin Cosmetic — سيروم ليزر 30 مل', fr: 'Rutin Cosmetic — Sérum Laser 30 ml', en: 'Rutin Cosmetic — Laser Serum 30 ml' },
+    'demo.name': { ar: 'علامتك التجارية', fr: 'Votre marque', en: 'Your Brand' },
     'demo.lot': { ar: 'الدفعة 03', fr: 'Lot 03', en: 'Batch 03' },
     'demo.original': { ar: 'منتج أصلي 100%', fr: 'Produit 100% authentique', en: '100% authentic product' },
     'demo.status': { ar: 'الحالة', fr: 'Statut', en: 'Status' },

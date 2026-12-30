@@ -145,9 +145,11 @@ body {
 }
 .hero p.lead { color: var(--muted); font-size: 17px; max-width: 480px; margin: 18px 0 26px; }
 .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-visual { display: flex; align-items: center; gap: 20px; }
+.hero-label { width: 130px; height: auto; border-radius: 14px; box-shadow: var(--shadow-md); background: var(--white); }
 .demo-card {
   background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md); padding: 22px; max-width: 400px; margin-inline-start: auto;
+  box-shadow: var(--shadow-md); padding: 22px; flex: 1; min-width: 0;
 }
 .demo-card .head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .demo-card .head img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--gray-soft); }
@@ -295,7 +297,6 @@ body {
 /* ===== التجاوب ===== */
 @media (max-width: 1024px) {
   .hero-grid { grid-template-columns: 1fr; gap: 32px; }
-  .demo-card { margin-inline-start: 0; max-width: 100%; }
   .steps, .feats, .plans, .testi { grid-template-columns: repeat(2, 1fr); }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .label-grid { grid-template-columns: 1fr; }
@@ -328,5 +329,3 @@ body {
 }
 
 /* RTL/LTR دعم عام */
-html[dir="rtl"] .demo-card { margin-inline-start: auto; margin-inline-end: 0; }
-html[dir="ltr"] .demo-card { margin-inline-start: auto; margin-inline-end: 0; }
