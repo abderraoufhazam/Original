@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // ORDIZ — Site Layout System v1.4
 // Header + Footer + Dropdown (قانوني) + زر اللغة العائم
 // ============================================================
@@ -306,7 +306,7 @@
             <h5>${t("contactCol")}</h5>
             <ul>
               <li><a href="https://wa.me/213556339415" target="_blank" rel="noopener">💬 WhatsApp</a></li>
-              <li><a href="mailto:mepirf@gmail.com">📧 mepirf@gmail.com</a></li>
+              <li><a href="mailto:ordizonline@gmail.com">📧 ordizonline@gmail.com</a></li>
               <li><a href="tel:+213556339415">📱 +213 556 339 415</a></li>
             </ul>
           </div>
