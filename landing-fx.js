@@ -228,14 +228,15 @@
       qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>',
       net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="M7.5 7.5L16 8.5M8 7.5L9.5 16.5M17 10l-7 6.5"/></svg>'
     };
+    var mobile = typeof window !== 'undefined' && window.innerWidth < 768;
     var plan = [];
     var i;
-    for (i = 0; i < 14; i++) plan.push('shield');   // شعار ORDIZ بكثرة
-    for (i = 0; i < 5; i++) plan.push('lock');
-    for (i = 0; i < 4; i++) plan.push('check');
-    for (i = 0; i < 3; i++) plan.push('finger');
-    for (i = 0; i < 3; i++) plan.push('qr');
-    for (i = 0; i < 3; i++) plan.push('net');
+    for (i = 0; i < (mobile ? 6 : 14); i++) plan.push('shield');   // شعار ORDIZ بكثرة
+    for (i = 0; i < (mobile ? 2 : 5); i++) plan.push('lock');
+    for (i = 0; i < (mobile ? 2 : 4); i++) plan.push('check');
+    for (i = 0; i < (mobile ? 1 : 3); i++) plan.push('finger');
+    for (i = 0; i < (mobile ? 1 : 3); i++) plan.push('qr');
+    for (i = 0; i < (mobile ? 1 : 3); i++) plan.push('net');
 
     var frag = document.createDocumentFragment();
     for (i = 0; i < plan.length; i++) {
@@ -254,7 +255,7 @@
     }
 
     // شعار ORDIZ النصي (متكرر في الخلفية)
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < (mobile ? 3 : 10); i++) {
       var w = document.createElement('span');
       w.className = 'sym wordmark';
       w.textContent = 'ORDIZ';
