@@ -1,14 +1,13 @@
-﻿// api/ai.js
+// api/ai.js
 // Gemini AI موحّد: chat + analyze + analytics + read-label
 
 import { getClientIp } from './_turnstile.js';
+import { applyCors } from './_cors.js';
 
 export const config = { maxDuration: 60 };
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  applyCors(req, res);
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
