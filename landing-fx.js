@@ -276,12 +276,32 @@
     host.appendChild(frag);
   }
 
+  // ===== تكبير صور المراحل (Lightbox) =====
+  function setupLightbox() {
+    var box = document.getElementById('lightbox');
+    var img = document.getElementById('lightboxImg');
+    var close = document.getElementById('lightboxClose');
+    if (!box || !img) return;
+    var items = document.querySelectorAll('.stage-item img');
+    for (var i = 0; i < items.length; i++) {
+      items[i].addEventListener('click', function () {
+        img.src = this.src;
+        box.style.display = 'flex';
+      });
+    }
+    function hide() { box.style.display = 'none'; img.src = ''; }
+    if (close) close.addEventListener('click', hide);
+    box.addEventListener('click', function (e) { if (e.target === box) hide(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  }
+
   // ===== التهيئة =====
   function init() {
     applyLang();
     setupMobileMenu();
     setupFaq();
     setupReveal();
+    setupLightbox();
     setupBackground();
     // ربط مبدّل اللغة (قائمة منسدلة)
     var langBtn = document.getElementById('langBtn');

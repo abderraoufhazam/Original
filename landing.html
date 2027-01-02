@@ -249,6 +249,12 @@
     <div class="container"><div class="foot-bottom">© <span id="year">2025</span> ORDIZ — <span data-i18n="footer.rights">جميع الحقوق محفوظة</span></div></div>
   </footer>
 
+  <!-- Lightbox لتكبير صور المراحل -->
+  <div class="lightbox" id="lightbox" style="display:none" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="إغلاق">✕</button>
+    <img id="lightboxImg" src="" alt="">
+  </div>
+
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>

@@ -136,8 +136,13 @@ body {
 .hero-center .hero-cta { justify-content: center; }
 .stages-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 46px; }
 .stage-item { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
-.stage-item img { width: 100%; height: auto; display: block; }
+.stage-item img { width: 100%; height: auto; display: block; cursor: pointer; }
 .stage-item figcaption { text-align: center; padding: 11px 6px; font-weight: 800; font-size: 14px; color: var(--blue); }
+
+/* ===== Lightbox (تكبير الصور) ===== */
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(15,28,51,0.94); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.lightbox img { max-width: 100%; max-height: 92vh; border-radius: 12px; background: #fff; }
+.lightbox-close { position: absolute; top: 16px; inset-inline-end: 16px; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.95); color: var(--ink); font-size: 22px; cursor: pointer; z-index: 101; display: flex; align-items: center; justify-content: center; }
 .hero-badge {
   display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px;
   background: var(--green-soft); color: var(--green); border-radius: 999px;
@@ -318,7 +323,8 @@ body {
 }
 @media (max-width: 620px) {
   .steps, .feats, .plans, .testi, .stats-grid { grid-template-columns: 1fr; }
-  .stages-grid { grid-template-columns: 1fr; }
+  .stages-grid { grid-template-columns: repeat(2, 1fr); }
+  .stage-item:last-child { grid-column: 1 / -1; }
   .hero { padding: 36px 0 24px; }
   .section { padding: 38px 0; }
   .hero h1 { font-size: 26px; }
