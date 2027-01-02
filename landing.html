@@ -36,6 +36,7 @@
     <div class="container inner">
       <a class="logo" href="/"><img src="/ordiz-logo.png" alt="ORDIZ"><span>ORD<b>IZ</b></span></a>
       <nav class="nav" aria-label="التنقل">
+        <a href="#stages" data-i18n="nav.howworks">شرح عملنا</a>
         <a href="#how" data-i18n="nav.how">كيف يعمل</a>
         <a href="#feats" data-i18n="nav.feats">المميزات</a>
         <a href="#label" data-i18n="nav.label">الملصق</a>
@@ -43,19 +44,26 @@
         <a href="#faq" data-i18n="nav.faq">الأسئلة</a>
       </nav>
       <div class="header-actions">
-        <div class="lang-switch" role="group" aria-label="اللغة">
-          <button data-lang="ar">ع</button>
-          <button data-lang="fr">FR</button>
-          <button data-lang="en">EN</button>
+        <div class="lang-switch" id="langSwitch">
+          <button class="lang-btn" id="langBtn" aria-label="اللغة" aria-haspopup="true" aria-expanded="false">
+            <span id="langLabel">ع</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="lang-menu" id="langMenu">
+            <button data-lang="ar">العربية</button>
+            <button data-lang="fr">Français</button>
+            <button data-lang="en">English</button>
+          </div>
         </div>
-        <a href="/verify" class="btn btn-green btn-sm" data-i18n="nav.verify">تحقق</a>
+        <a href="/verify" class="btn btn-green btn-sm hide-mobile" data-i18n="nav.verify">تحقق</a>
         <a href="/order" class="btn btn-ghost btn-sm hide-mobile" data-i18n="nav.order">اطلب ملصقات</a>
         <a href="/login" class="btn btn-ghost btn-sm hide-mobile" data-i18n="nav.login">دخول</a>
-        <a href="/signup" class="btn btn-primary btn-sm" data-i18n="nav.signup">ابدأ الآن</a>
+        <a href="/signup" class="btn btn-primary btn-sm hide-mobile" data-i18n="nav.signup">ابدأ الآن</a>
         <button class="burger" id="burger" aria-label="القائمة">☰</button>
       </div>
     </div>
     <div class="mobile-menu" id="mobileMenu" style="display:none">
+      <a href="#stages" data-i18n="nav.howworks">شرح عملنا</a>
       <a href="#how" data-i18n="nav.how">كيف يعمل</a>
       <a href="#feats" data-i18n="nav.feats">المميزات</a>
       <a href="#label" data-i18n="nav.label">الملصق</a>
@@ -64,13 +72,14 @@
       <a href="/verify" data-i18n="nav.verify">تحقق</a>
       <a href="/order" data-i18n="nav.order">اطلب ملصقات</a>
       <a href="/login" data-i18n="nav.login">دخول</a>
+      <a href="/signup" data-i18n="nav.signup">ابدأ الآن</a>
     </div>
   </header>
 
   <!-- Hero -->
   <section class="hero">
-    <div class="container hero-grid">
-      <div>
+    <div class="container">
+      <div class="hero-center">
         <span class="hero-badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5z"/></svg> <span data-i18n="hero.badge">منصة جزائرية لمكافحة التقليد</span></span>
         <h1><span data-i18n="hero.title1">كل منتج أصلي</span> <span class="grad" data-i18n="hero.title2">يستحق الحماية</span></h1>
         <p class="lead" data-i18n="hero.desc">امسح رمز QR، اخدش الطبقة الأمنية، وأدخل الكود المكوّن من 7 أحرف للتأكد من أن منتجك أصلي 100%.</p>
@@ -79,19 +88,12 @@
           <a href="/signup" class="btn btn-outline-light" data-i18n="hero.ctaBrand">احمِ علامتك</a>
         </div>
       </div>
-      <div class="demo-card reveal">
-        <div class="head">
-          <img src="/label-security.webp" alt="ملصق أمني" width="52" height="52" loading="eager">
-          <div>
-            <div class="name" data-i18n="demo.name">Rutin Cosmetic — سيروم ليزر 30 مل</div>
-            <div class="lot" data-i18n="demo.lot">الدفعة 03</div>
-          </div>
-        </div>
-        <span class="demo-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> <span data-i18n="demo.original">منتج أصلي 100%</span></span>
-        <div class="demo-rows">
-          <div class="row"><span data-i18n="demo.status">الحالة</span><b class="ok" data-i18n="demo.originalVal">أصلي</b></div>
-          <div class="row"><span data-i18n="demo.scans">مرات الفحص</span><b>3</b></div>
-        </div>
+      <div class="stages-grid reveal" id="stages">
+        <figure class="stage-item"><img src="/stage-1.webp" alt="المرحلة 1" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.1">المرحلة 1</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-2.webp" alt="المرحلة 2" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.2">المرحلة 2</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-3.webp" alt="المرحلة 3" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.3">المرحلة 3</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-4.webp" alt="المرحلة 4" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.4">المرحلة 4</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-5.webp" alt="المرحلة 5" width="1200" height="1274" loading="lazy"><figcaption data-i18n="stage.5">المرحلة 5</figcaption></figure>
       </div>
     </div>
   </section>
@@ -144,7 +146,7 @@
   <section class="section label-sec" id="label">
     <div class="container label-grid">
       <div class="label-visual reveal">
-        <img src="/label-security.webp" alt="ملصق أمني" loading="lazy" width="320" height="640">
+        <img src="/label-security.png?v=2" alt="ملصق أمني" loading="lazy" width="320" height="640">
       </div>
       <div class="reveal">
         <span class="section-kicker" data-i18n="label.kicker">الملصق الأمني</span>

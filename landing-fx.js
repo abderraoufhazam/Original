@@ -21,6 +21,12 @@
     'nav.order': { ar: 'اطلب ملصقات', fr: 'Commander des étiquettes', en: 'Order labels' },
     'nav.login': { ar: 'دخول', fr: 'Connexion', en: 'Sign in' },
     'nav.signup': { ar: 'ابدأ الآن', fr: 'Commencer', en: 'Get started' },
+    'nav.howworks': { ar: 'شرح عملنا', fr: 'Notre méthode', en: 'How we work' },
+    'stage.1': { ar: 'المرحلة 1', fr: 'Étape 1', en: 'Step 1' },
+    'stage.2': { ar: 'المرحلة 2', fr: 'Étape 2', en: 'Step 2' },
+    'stage.3': { ar: 'المرحلة 3', fr: 'Étape 3', en: 'Step 3' },
+    'stage.4': { ar: 'المرحلة 4', fr: 'Étape 4', en: 'Step 4' },
+    'stage.5': { ar: 'المرحلة 5', fr: 'Étape 5', en: 'Step 5' },
 
     // ===== Hero =====
     'hero.badge': { ar: 'منصة جزائرية لمكافحة التقليد', fr: 'Plateforme algérienne anti-contrefaçon', en: 'Algerian anti-counterfeiting platform' },
@@ -29,7 +35,7 @@
     'hero.desc': { ar: 'امسح رمز QR، اخدش الطبقة الأمنية، وأدخل الكود المكوّن من 7 أحرف للتأكد من أن منتجك أصلي 100%.', fr: "Scannez le QR, grattez la couche de sécurité et saisissez le code à 7 caractères pour vérifier que votre produit est 100% authentique.", en: "Scan the QR, scratch the security layer, and enter the 7-character code to verify your product is 100% authentic." },
     'hero.ctaVerify': { ar: 'تحقق من منتجك', fr: 'Vérifier votre produit', en: 'Verify your product' },
     'hero.ctaBrand': { ar: 'احمِ علامتك', fr: 'Protégez votre marque', en: 'Protect your brand' },
-    'demo.name': { ar: 'Rutin Cosmetic — سيروم ليزر 30 مل', fr: 'Rutin Cosmetic — Sérum Laser 30 ml', en: 'Rutin Cosmetic — Laser Serum 30 ml' },
+    'demo.name': { ar: 'علامتك التجارية', fr: 'Votre marque', en: 'Your Brand' },
     'demo.lot': { ar: 'الدفعة 03', fr: 'Lot 03', en: 'Batch 03' },
     'demo.original': { ar: 'منتج أصلي 100%', fr: 'Produit 100% authentique', en: '100% authentic product' },
     'demo.status': { ar: 'الحالة', fr: 'Statut', en: 'Status' },
@@ -153,10 +159,8 @@
     for (var j = 0; j < phs.length; j++) {
       phs[j].setAttribute('placeholder', tr(phs[j].getAttribute('data-i18n-ph')));
     }
-    var btns = document.querySelectorAll('.lang-switch button');
-    for (var b = 0; b < btns.length; b++) {
-      btns[b].classList.toggle('on', btns[b].getAttribute('data-lang') === LANG);
-    }
+    var lbl = document.getElementById('langLabel');
+    if (lbl) lbl.textContent = LANG === 'ar' ? 'ع' : LANG.toUpperCase();
   }
 
   function setLang(lang) {
@@ -228,14 +232,15 @@
       qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>',
       net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="M7.5 7.5L16 8.5M8 7.5L9.5 16.5M17 10l-7 6.5"/></svg>'
     };
+    var mobile = typeof window !== 'undefined' && window.innerWidth < 768;
     var plan = [];
     var i;
-    for (i = 0; i < 14; i++) plan.push('shield');   // شعار ORDIZ بكثرة
-    for (i = 0; i < 5; i++) plan.push('lock');
-    for (i = 0; i < 4; i++) plan.push('check');
-    for (i = 0; i < 3; i++) plan.push('finger');
-    for (i = 0; i < 3; i++) plan.push('qr');
-    for (i = 0; i < 3; i++) plan.push('net');
+    for (i = 0; i < (mobile ? 6 : 14); i++) plan.push('shield');   // شعار ORDIZ بكثرة
+    for (i = 0; i < (mobile ? 2 : 5); i++) plan.push('lock');
+    for (i = 0; i < (mobile ? 2 : 4); i++) plan.push('check');
+    for (i = 0; i < (mobile ? 1 : 3); i++) plan.push('finger');
+    for (i = 0; i < (mobile ? 1 : 3); i++) plan.push('qr');
+    for (i = 0; i < (mobile ? 1 : 3); i++) plan.push('net');
 
     var frag = document.createDocumentFragment();
     for (i = 0; i < plan.length; i++) {
@@ -254,7 +259,7 @@
     }
 
     // شعار ORDIZ النصي (متكرر في الخلفية)
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < (mobile ? 3 : 10); i++) {
       var w = document.createElement('span');
       w.className = 'sym wordmark';
       w.textContent = 'ORDIZ';
@@ -278,11 +283,27 @@
     setupFaq();
     setupReveal();
     setupBackground();
-    // ربط مبدّل اللغة
-    var btns = document.querySelectorAll('.lang-switch button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener('click', function () { setLang(this.getAttribute('data-lang')); });
+    // ربط مبدّل اللغة (قائمة منسدلة)
+    var langBtn = document.getElementById('langBtn');
+    if (langBtn) {
+      langBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var sw = document.getElementById('langSwitch');
+        if (sw) sw.classList.toggle('open');
+      });
     }
+    var menuBtns = document.querySelectorAll('.lang-menu button');
+    for (var mi = 0; mi < menuBtns.length; mi++) {
+      menuBtns[mi].addEventListener('click', function () {
+        setLang(this.getAttribute('data-lang'));
+        var sw = document.getElementById('langSwitch');
+        if (sw) sw.classList.remove('open');
+      });
+    }
+    document.addEventListener('click', function () {
+      var sw = document.getElementById('langSwitch');
+      if (sw) sw.classList.remove('open');
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
