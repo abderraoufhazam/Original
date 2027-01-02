@@ -132,7 +132,18 @@ body {
 
 /* ===== Hero ===== */
 .hero { padding: 72px 0 48px; }
-.hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 44px; align-items: center; }
+.hero-center { max-width: 760px; margin: 0 auto; text-align: center; }
+.hero-center .hero-cta { justify-content: center; }
+.stages-title { text-align: center; font-size: clamp(22px, 3vw, 30px); font-weight: 800; margin: 42px 0 18px; }
+.stages-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 46px; }
+.stage-item { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+.stage-item img { width: 100%; height: auto; display: block; cursor: pointer; }
+.stage-item figcaption { text-align: center; padding: 11px 6px; font-weight: 800; font-size: 14px; color: var(--blue); }
+
+/* ===== Lightbox (تكبير الصور) ===== */
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(15,28,51,0.94); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.lightbox img { max-width: 100%; max-height: 92vh; border-radius: 12px; background: #fff; }
+.lightbox-close { position: absolute; top: 16px; inset-inline-end: 16px; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.95); color: var(--ink); font-size: 22px; cursor: pointer; z-index: 101; display: flex; align-items: center; justify-content: center; }
 .hero-badge {
   display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px;
   background: var(--green-soft); color: var(--green); border-radius: 999px;
@@ -297,6 +308,7 @@ body {
 /* ===== التجاوب ===== */
 @media (max-width: 1024px) {
   .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+  .stages-grid { grid-template-columns: repeat(3, 1fr); }
   .steps, .feats, .plans, .testi { grid-template-columns: repeat(2, 1fr); }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .label-grid { grid-template-columns: 1fr; }
@@ -312,6 +324,8 @@ body {
 }
 @media (max-width: 620px) {
   .steps, .feats, .plans, .testi, .stats-grid { grid-template-columns: 1fr; }
+  .stages-grid { grid-template-columns: repeat(2, 1fr); }
+  .stage-item:last-child { grid-column: 1 / -1; }
   .hero { padding: 36px 0 24px; }
   .section { padding: 38px 0; }
   .hero h1 { font-size: 26px; }

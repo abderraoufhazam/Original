@@ -36,6 +36,7 @@
     <div class="container inner">
       <a class="logo" href="/"><img src="/ordiz-logo.png" alt="ORDIZ"><span>ORD<b>IZ</b></span></a>
       <nav class="nav" aria-label="التنقل">
+        <a href="#stages" data-i18n="nav.howworks">شرح عملنا</a>
         <a href="#how" data-i18n="nav.how">كيف يعمل</a>
         <a href="#feats" data-i18n="nav.feats">المميزات</a>
         <a href="#label" data-i18n="nav.label">الملصق</a>
@@ -62,6 +63,7 @@
       </div>
     </div>
     <div class="mobile-menu" id="mobileMenu" style="display:none">
+      <a href="#stages" data-i18n="nav.howworks">شرح عملنا</a>
       <a href="#how" data-i18n="nav.how">كيف يعمل</a>
       <a href="#feats" data-i18n="nav.feats">المميزات</a>
       <a href="#label" data-i18n="nav.label">الملصق</a>
@@ -76,8 +78,8 @@
 
   <!-- Hero -->
   <section class="hero">
-    <div class="container hero-grid">
-      <div>
+    <div class="container">
+      <div class="hero-center">
         <span class="hero-badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5z"/></svg> <span data-i18n="hero.badge">منصة جزائرية لمكافحة التقليد</span></span>
         <h1><span data-i18n="hero.title1">كل منتج أصلي</span> <span class="grad" data-i18n="hero.title2">يستحق الحماية</span></h1>
         <p class="lead" data-i18n="hero.desc">امسح رمز QR، اخدش الطبقة الأمنية، وأدخل الكود المكوّن من 7 أحرف للتأكد من أن منتجك أصلي 100%.</p>
@@ -86,33 +88,22 @@
           <a href="/signup" class="btn btn-outline-light" data-i18n="hero.ctaBrand">احمِ علامتك</a>
         </div>
       </div>
-      <div class="hero-visual reveal">
-        <img src="/label-security.png?v=2" alt="ملصق أمني" class="hero-label" width="130" height="260" loading="eager">
-        <div class="demo-card">
-          <div class="head">
-            <div>
-              <div class="name" data-i18n="demo.name">Your Brand</div>
-              <div class="lot" data-i18n="demo.lot">الدفعة 03</div>
-            </div>
-          </div>
-          <span class="demo-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg> <span data-i18n="demo.original">منتج أصلي 100%</span></span>
-          <div class="demo-rows">
-            <div class="row"><span data-i18n="demo.status">الحالة</span><b class="ok" data-i18n="demo.originalVal">أصلي</b></div>
-            <div class="row"><span data-i18n="demo.scans">مرات الفحص</span><b>3</b></div>
-          </div>
-        </div>
+      <!-- شريط التحقق -->
+      <div class="verify-strip reveal">
+        <h3 class="section-kicker" style="text-align:center;display:block;margin-bottom:14px" data-i18n="verify.title">تحقق من أصالة منتجك</h3>
+        <form onsubmit="goVerify(event)">
+          <input id="homeCode" type="text" maxlength="12" autocomplete="off" data-i18n-ph="verify.ph" placeholder="أدخل رمز التحقق">
+          <button type="submit" class="btn btn-green" data-i18n="verify.btn">تحقق الآن</button>
+        </form>
       </div>
-    </div>
-  </section>
-
-  <!-- شريط التحقق -->
-  <section class="container">
-    <div class="verify-strip reveal">
-      <h3 class="section-kicker" style="text-align:center;display:block;margin-bottom:14px" data-i18n="verify.title">تحقق من أصالة منتجك</h3>
-      <form onsubmit="goVerify(event)">
-        <input id="homeCode" type="text" maxlength="12" autocomplete="off" data-i18n-ph="verify.ph" placeholder="أدخل رمز التحقق">
-        <button type="submit" class="btn btn-green" data-i18n="verify.btn">تحقق الآن</button>
-      </form>
+      <h2 class="stages-title reveal" data-i18n="stages.title">طريقة العمل معنا</h2>
+      <div class="stages-grid reveal" id="stages">
+        <figure class="stage-item"><img src="/stage-1.webp" alt="المرحلة 1" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.1">المرحلة 1</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-2.webp" alt="المرحلة 2" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.2">المرحلة 2</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-3.webp" alt="المرحلة 3" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.3">المرحلة 3</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-4.webp" alt="المرحلة 4" width="1200" height="800" loading="lazy"><figcaption data-i18n="stage.4">المرحلة 4</figcaption></figure>
+        <figure class="stage-item"><img src="/stage-5.webp" alt="المرحلة 5" width="1200" height="1274" loading="lazy"><figcaption data-i18n="stage.5">المرحلة 5</figcaption></figure>
+      </div>
     </div>
   </section>
 
@@ -255,6 +246,12 @@
     </div>
     <div class="container"><div class="foot-bottom">© <span id="year">2025</span> ORDIZ — <span data-i18n="footer.rights">جميع الحقوق محفوظة</span></div></div>
   </footer>
+
+  <!-- Lightbox لتكبير صور المراحل -->
+  <div class="lightbox" id="lightbox" style="display:none" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="إغلاق">✕</button>
+    <img id="lightboxImg" src="" alt="">
+  </div>
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();

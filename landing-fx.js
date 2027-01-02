@@ -21,6 +21,13 @@
     'nav.order': { ar: 'اطلب ملصقات', fr: 'Commander des étiquettes', en: 'Order labels' },
     'nav.login': { ar: 'دخول', fr: 'Connexion', en: 'Sign in' },
     'nav.signup': { ar: 'ابدأ الآن', fr: 'Commencer', en: 'Get started' },
+    'nav.howworks': { ar: 'طريقة العمل معنا', fr: 'Notre méthode de travail', en: 'How we work' },
+    'stages.title': { ar: 'طريقة العمل معنا', fr: 'Notre méthode de travail', en: 'How we work' },
+    'stage.1': { ar: 'المرحلة 1', fr: 'Étape 1', en: 'Step 1' },
+    'stage.2': { ar: 'المرحلة 2', fr: 'Étape 2', en: 'Step 2' },
+    'stage.3': { ar: 'المرحلة 3', fr: 'Étape 3', en: 'Step 3' },
+    'stage.4': { ar: 'المرحلة 4', fr: 'Étape 4', en: 'Step 4' },
+    'stage.5': { ar: 'المرحلة 5', fr: 'Étape 5', en: 'Step 5' },
 
     // ===== Hero =====
     'hero.badge': { ar: 'منصة جزائرية لمكافحة التقليد', fr: 'Plateforme algérienne anti-contrefaçon', en: 'Algerian anti-counterfeiting platform' },
@@ -270,12 +277,32 @@
     host.appendChild(frag);
   }
 
+  // ===== تكبير صور المراحل (Lightbox) =====
+  function setupLightbox() {
+    var box = document.getElementById('lightbox');
+    var img = document.getElementById('lightboxImg');
+    var close = document.getElementById('lightboxClose');
+    if (!box || !img) return;
+    var items = document.querySelectorAll('.stage-item img');
+    for (var i = 0; i < items.length; i++) {
+      items[i].addEventListener('click', function () {
+        img.src = this.src;
+        box.style.display = 'flex';
+      });
+    }
+    function hide() { box.style.display = 'none'; img.src = ''; }
+    if (close) close.addEventListener('click', hide);
+    box.addEventListener('click', function (e) { if (e.target === box) hide(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  }
+
   // ===== التهيئة =====
   function init() {
     applyLang();
     setupMobileMenu();
     setupFaq();
     setupReveal();
+    setupLightbox();
     setupBackground();
     // ربط مبدّل اللغة (قائمة منسدلة)
     var langBtn = document.getElementById('langBtn');
