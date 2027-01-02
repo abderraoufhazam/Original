@@ -26,6 +26,20 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
     if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
       try {
+        // 🔒 حد معدل (منع إغراق سجل الزوار)
+        const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+        const rl = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_rate_limit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ p_key: 'log-visitor:' + ip, p_limit: 120, p_window_seconds: 600 })
+        });
+        if (rl.ok) {
+          const allowed = await rl.json();
+          if (allowed === false) return res.status(429).json({ status: 'ERROR', isBot: true });
+        }
+      } catch (e) {}
+
+      try {
         await fetch(`${SUPABASE_URL}/rest/v1/visitor_logs`, {
           method: 'POST',
           headers: {

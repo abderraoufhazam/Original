@@ -36,6 +36,20 @@ res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       return res.status(500).json({ status: 'ERROR', message: 'Config Supabase manquante' });
     }
+
+    // 🔒 حد معدل الطلبات (منع إغراق الإشعارات من خارج الخادم)
+    try {
+      const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      const rl = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_rate_limit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({ p_key: 'push-send:' + ip, p_limit: 10, p_window_seconds: 600 })
+      });
+      if (rl.ok) {
+        const allowed = await rl.json();
+        if (allowed === false) return res.status(429).json({ status: 'ERROR', message: 'Trop de demandes. Réessayez plus tard.' });
+      }
+    } catch (e) {}
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
       return res.status(500).json({ status: 'ERROR', message: 'VAPID keys manquantes' });
     }

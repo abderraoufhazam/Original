@@ -61,24 +61,25 @@ async function handleSend(req, res) {
     }
 
     const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex'); // 🔒 تخزين الهاش فقط
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
     const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/email_verifications`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Prefer': 'return=minimal' },
-      body: JSON.stringify({ email: cleanEmail, code: code, expires_at: expiresAt, ip: ip || 'unknown' })
+      body: JSON.stringify({ email: cleanEmail, code: codeHash, expires_at: expiresAt, ip: ip || 'unknown' })
     });
 
     if (!insertRes.ok) {
       return res.status(500).json({ status: 'ERROR', message: 'Erreur sauvegarde' });
     }
 
-    const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID || 'service_42s5mbn';
+    const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID;
     const EMAILJS_TEMPLATE_ID = process.env.EMAILJS_TEMPLATE_VERIFY;
-    const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY || 'juoh_rOKaec16kxrH';
+    const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY;
 
-    if (!EMAILJS_TEMPLATE_ID) {
-      return res.status(500).json({ status: 'ERROR', message: 'EMAILJS_TEMPLATE_VERIFY manquant dans Vercel' });
+    if (!EMAILJS_SERVICE_ID || !EMAILJS_PUBLIC_KEY || !EMAILJS_TEMPLATE_ID) {
+      return res.status(500).json({ status: 'ERROR', message: 'Config EmailJS manquante dans Vercel' });
     }
 
     // ✅ إرسال عبر EmailJS (تم إصلاح الخطأ البرمجي هنا)
@@ -132,6 +133,7 @@ async function handleCheck(req, res) {
     const cleanCode = String(code).trim();
 
     if (!/^\d{6}$/.test(cleanCode)) return res.status(400).json({ status: 'ERROR', message: 'Code invalide (6 chiffres)' });
+    const codeHash = crypto.createHash('sha256').update(cleanCode).digest('hex'); // 🔒 مقارنة الهاش
 
     const SUPABASE_URL = process.env.SUPABASE_URL;
     const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -160,7 +162,7 @@ async function handleCheck(req, res) {
     const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_email_code`, {
       method: 'POST',
       headers: { 'apikey': SUPABASE_SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_email: cleanEmail, p_code: cleanCode })
+      body: JSON.stringify({ p_email: cleanEmail, p_code: codeHash })
     });
 
     if (!rpcRes.ok) return res.status(500).json({ status: 'ERROR', message: 'Erreur serveur' });
