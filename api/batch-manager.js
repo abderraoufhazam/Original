@@ -2304,6 +2304,8 @@ async function handleRekeyStatus(req, res) {
     if (!SUPABASE_URL || !SERVICE_KEY) {
       return res.status(500).json({ status: 'ERROR', message: 'Configuration manquante' });
     }
+    const auth = await requireAdminToken(req, SUPABASE_URL, SERVICE_KEY);
+    if (!auth.ok) return res.status(auth.code).json({ status: 'ERROR', message: auth.message });
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/rekey_status`, {
       method: 'POST',
       headers: {

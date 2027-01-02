@@ -384,7 +384,7 @@ async function handleListBrands(req, res) {
     // ✅ استخدام pagination
     const users = await fetchAllUsers(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const FALLBACK = ['mepirf@gmail.com', 'abderraoufhazam@gmail.com'];
+    const FALLBACK = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     const brands = users
       .filter(u => {
         const email = (u.email || '').toLowerCase();
